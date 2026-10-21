@@ -21,6 +21,8 @@ import {
     Building2,
     Tag,
     ChevronDown,
+    ChevronLeft,
+    ChevronRight,
     RefreshCw,
     Eye
 } from 'lucide-react';
@@ -53,6 +55,8 @@ const emptyExpenseForm = {
     notes: ''
 };
 
+const ITEMS_PER_PAGE = 10;
+
 const ExpenseManager = () => {
     const [expenses, setExpenses] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
@@ -62,6 +66,7 @@ const ExpenseManager = () => {
     const [viewingExpense, setViewingExpense] = useState(null);
     const [formData, setFormData] = useState(emptyExpenseForm);
     const [formErrors, setFormErrors] = useState({});
+    const [currentPage, setCurrentPage] = useState(1);
 
     // Filter states
     const [searchTerm, setSearchTerm] = useState('');
@@ -200,6 +205,37 @@ const ExpenseManager = () => {
             return 0;
         });
     }, [expenses, searchTerm, selectedCategory, selectedPaymentMethod, dateFilter, customStartDate, customEndDate, sortBy]);
+
+    // Reset page to 1 on filter or search changes
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [searchTerm, selectedCategory, selectedPaymentMethod, dateFilter, customStartDate, customEndDate, sortBy]);
+
+    // Pagination calculations (10 transactions per page)
+    const totalPages = Math.ceil(filteredExpenses.length / ITEMS_PER_PAGE) || 1;
+    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+    const paginatedExpenses = useMemo(() => {
+        return filteredExpenses.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+    }, [filteredExpenses, startIndex]);
+
+    useEffect(() => {
+        if (currentPage > totalPages && totalPages > 0) {
+            setCurrentPage(totalPages);
+        }
+    }, [totalPages, currentPage]);
+
+    const getPageNumbers = () => {
+        if (totalPages <= 7) {
+            return Array.from({ length: totalPages }, (_, i) => i + 1);
+        }
+        if (currentPage <= 4) {
+            return [1, 2, 3, 4, 5, '...', totalPages];
+        }
+        if (currentPage >= totalPages - 3) {
+            return [1, '...', totalPages - 4, totalPages - 3, totalPages - 2, totalPages - 1, totalPages];
+        }
+        return [1, '...', currentPage - 1, currentPage, currentPage + 1, '...', totalPages];
+    };
 
     // Statistics calculations
     const stats = useMemo(() => {
@@ -664,7 +700,8 @@ const ExpenseManager = () => {
                         )}
                     </div>
                 ) : (
-                    <div className="table-responsive">
+                    <>
+                        <div className="table-responsive">
                         <table className="expense-data-table">
                             <thead>
                                 <tr>
@@ -679,7 +716,7 @@ const ExpenseManager = () => {
                                 </tr>
                             </thead>
                             <tbody>
-                                {filteredExpenses.map((item) => {
+                                {paginatedExpenses.map((item) => {
                                     const catInfo = EXPENSE_CATEGORIES.find(c => c.id === item.category) || {
                                         label: item.categoryLabel || item.category || 'Other',
                                         icon: '📦',
@@ -802,31 +839,160 @@ const ExpenseManager = () => {
                             </tfoot>
                         </table>
                     </div>
+
+                    {/* Pagination Controls - show after 10 transactions */}
+                    {totalPages > 1 && (
+                        <div style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            padding: '0.9rem 1.25rem',
+                            borderTop: '1px solid var(--border-color)',
+                            backgroundColor: '#ffffff',
+                            flexWrap: 'wrap',
+                            gap: '0.75rem'
+                        }}>
+                            <div style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>
+                                Showing <span style={{ fontWeight: 600, color: 'var(--text-main)' }}>{startIndex + 1}</span> to{' '}
+                                <span style={{ fontWeight: 600, color: 'var(--text-main)' }}>
+                                    {Math.min(startIndex + ITEMS_PER_PAGE, filteredExpenses.length)}
+                                </span>{' '}
+                                of <span style={{ fontWeight: 600, color: 'var(--text-main)' }}>{filteredExpenses.length}</span> transactions
+                            </div>
+
+                            <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center' }}>
+                                <button
+                                    type="button"
+                                    className="btn"
+                                    disabled={currentPage === 1}
+                                    onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                                    style={{
+                                        padding: '0.4rem 0.75rem',
+                                        fontSize: '0.85rem',
+                                        fontWeight: 500,
+                                        opacity: currentPage === 1 ? 0.45 : 1,
+                                        cursor: currentPage === 1 ? 'not-allowed' : 'pointer',
+                                        backgroundColor: 'white',
+                                        color: 'var(--text-main)',
+                                        border: '1px solid var(--border-color)',
+                                        borderRadius: '6px',
+                                        minHeight: 'auto',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: '0.3rem'
+                                    }}
+                                >
+                                    <ChevronLeft size={16} />
+                                    <span>Previous</span>
+                                </button>
+
+                                {getPageNumbers().map((item, idx) => {
+                                    if (item === '...') {
+                                        return (
+                                            <span
+                                                key={`dots-${idx}`}
+                                                style={{
+                                                    padding: '0.4rem 0.35rem',
+                                                    color: 'var(--text-muted)',
+                                                    fontSize: '0.88rem',
+                                                    userSelect: 'none'
+                                                }}
+                                            >
+                                                ...
+                                            </span>
+                                        );
+                                    }
+
+                                    const pageNum = Number(item);
+                                    const isCurrent = currentPage === pageNum;
+
+                                    return (
+                                        <button
+                                            key={pageNum}
+                                            type="button"
+                                            onClick={() => setCurrentPage(pageNum)}
+                                            style={{
+                                                padding: '0.4rem 0.75rem',
+                                                fontSize: '0.85rem',
+                                                fontWeight: isCurrent ? 700 : 500,
+                                                backgroundColor: isCurrent ? '#059669' : 'white',
+                                                color: isCurrent ? 'white' : 'var(--text-main)',
+                                                border: isCurrent ? '1px solid #059669' : '1px solid var(--border-color)',
+                                                borderRadius: '6px',
+                                                cursor: 'pointer',
+                                                minWidth: '34px',
+                                                display: 'flex',
+                                                justifyContent: 'center',
+                                                alignItems: 'center',
+                                                minHeight: 'auto',
+                                                transition: 'all 0.15s ease'
+                                            }}
+                                        >
+                                            {pageNum}
+                                        </button>
+                                    );
+                                })}
+
+                                <button
+                                    type="button"
+                                    className="btn"
+                                    disabled={currentPage === totalPages}
+                                    onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                                    style={{
+                                        padding: '0.4rem 0.75rem',
+                                        fontSize: '0.85rem',
+                                        fontWeight: 500,
+                                        opacity: currentPage === totalPages ? 0.45 : 1,
+                                        cursor: currentPage === totalPages ? 'not-allowed' : 'pointer',
+                                        backgroundColor: 'white',
+                                        color: 'var(--text-main)',
+                                        border: '1px solid var(--border-color)',
+                                        borderRadius: '6px',
+                                        minHeight: 'auto',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: '0.3rem'
+                                    }}
+                                >
+                                    <span>Next</span>
+                                    <ChevronRight size={16} />
+                                </button>
+                            </div>
+                        </div>
+                    )}
+                    </>
                 )}
             </div>
 
             {/* Add / Edit Expense Modal */}
             <AnimatePresence>
                 {isModalOpen && (
-                    <div className="modal-overlay" style={{ zIndex: 99999 }}>
+                    <div className="modal-overlay" style={{ zIndex: 99999, overflowY: 'auto' }}>
                         <motion.div
-                            initial={{ opacity: 0, scale: 0.95, y: 20 }}
+                            initial={{ opacity: 0, scale: 0.98, y: 15 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
-                            exit={{ opacity: 0, scale: 0.95, y: 20 }}
-                            transition={{ duration: 0.2 }}
+                            exit={{ opacity: 0, scale: 0.98, y: 15 }}
+                            transition={{ duration: 0.18 }}
                             className="expense-modal-card card"
-                            style={{ maxWidth: '580px', width: '92%', overflow: 'visible', padding: '1.25rem 1.6rem' }}
+                            style={{
+                                width: '740px',
+                                maxWidth: 'calc(100vw - 2rem)',
+                                margin: 'auto',
+                                overflow: 'visible',
+                                padding: '1.25rem 1.6rem',
+                                boxSizing: 'border-box'
+                            }}
                         >
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.75rem' }}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                                    <div style={{ width: '38px', height: '38px', borderRadius: '10px', backgroundColor: '#ecfdf5', color: '#059669', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                                        <Wallet size={20} />
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.55rem' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                                    <div style={{ width: '34px', height: '34px', borderRadius: '8px', backgroundColor: '#ecfdf5', color: '#059669', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                        <Wallet size={18} />
                                     </div>
                                     <div>
-                                        <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 600, color: 'var(--text-main)' }}>
+                                        <h2 style={{ margin: 0, fontSize: '1.12rem', fontWeight: 600, color: 'var(--text-main)', lineHeight: '1.2' }}>
                                             {formData.id ? 'Edit Expense Record' : 'Add New Expense'}
                                         </h2>
-                                        <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                                        <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--text-muted)' }}>
                                             Record expenditure details for company accounts
                                         </p>
                                     </div>
@@ -835,12 +1001,12 @@ const ExpenseManager = () => {
                                     onClick={() => setIsModalOpen(false)}
                                     style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', padding: '4px' }}
                                 >
-                                    <X size={20} />
+                                    <X size={18} />
                                 </button>
                             </div>
 
                             <form onSubmit={handleSaveExpense}>
-                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem', marginBottom: '0.75rem' }}>
+                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '0.55rem' }}>
                                     {/* Date */}
                                     <div>
                                         <label className="form-label required">Date</label>
@@ -856,10 +1022,10 @@ const ExpenseManager = () => {
 
                                     {/* Amount with Indian Index & No Scrolling */}
                                     <div>
-                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
                                             <label className="form-label required" style={{ margin: 0 }}>Amount (₹)</label>
                                             {indianIndex && indianIndex.unitIndex && (
-                                                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#059669', backgroundColor: '#ecfdf5', padding: '1px 6px', borderRadius: '4px', border: '1px solid #a7f3d0' }}>
+                                                <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#059669', backgroundColor: '#ecfdf5', padding: '1px 6px', borderRadius: '4px', border: '1px solid #a7f3d0' }}>
                                                     {indianIndex.unitIndex}
                                                 </span>
                                             )}
@@ -881,7 +1047,7 @@ const ExpenseManager = () => {
                                             required
                                         />
                                         {indianIndex ? (
-                                            <div style={{ marginTop: '0.3rem', fontSize: '0.76rem', color: '#059669', lineHeight: '1.3' }}>
+                                            <div style={{ marginTop: '0.2rem', fontSize: '0.74rem', color: '#059669', lineHeight: '1.2' }}>
                                                 <span style={{ fontWeight: 700 }}>{indianIndex.formatted}</span>
                                                 {indianIndex.words && (
                                                     <span style={{ color: '#475569', marginLeft: '0.3rem' }}>
@@ -892,7 +1058,7 @@ const ExpenseManager = () => {
                                         ) : formErrors.amount ? (
                                             <span className="error-text">{formErrors.amount}</span>
                                         ) : (
-                                            <span style={{ fontSize: '0.73rem', color: 'var(--text-muted)', marginTop: '0.2rem', display: 'block' }}>
+                                            <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '0.15rem', display: 'block' }}>
                                                 Enter value in ₹ (e.g. 150000)
                                             </span>
                                         )}
@@ -900,7 +1066,7 @@ const ExpenseManager = () => {
                                 </div>
 
                                 {/* Title */}
-                                <div style={{ marginBottom: '0.75rem' }}>
+                                <div style={{ marginBottom: '0.55rem' }}>
                                     <label className="form-label required">Expense Description / Title</label>
                                     <input
                                         type="text"
@@ -913,7 +1079,7 @@ const ExpenseManager = () => {
                                     {formErrors.title && <span className="error-text">{formErrors.title}</span>}
                                 </div>
 
-                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem', marginBottom: '0.75rem' }}>
+                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '0.55rem' }}>
                                     {/* Category */}
                                     <div>
                                         <label className="form-label">Category</label>
@@ -921,7 +1087,7 @@ const ExpenseManager = () => {
                                             value={formData.category}
                                             onChange={(val) => setFormData({ ...formData, category: val })}
                                             options={modalCategoryOptions}
-                                            buttonStyle={{ height: '38px', borderRadius: '8px' }}
+                                            buttonStyle={{ height: '36px', borderRadius: '8px', fontSize: '0.88rem' }}
                                         />
                                     </div>
 
@@ -932,15 +1098,15 @@ const ExpenseManager = () => {
                                             value={formData.paymentMethod}
                                             onChange={(val) => setFormData({ ...formData, paymentMethod: val })}
                                             options={modalPaymentOptions}
-                                            buttonStyle={{ height: '38px', borderRadius: '8px' }}
+                                            buttonStyle={{ height: '36px', borderRadius: '8px', fontSize: '0.88rem' }}
                                         />
                                     </div>
                                 </div>
 
                                 {/* Custom Text for Other Expense Category */}
                                 {formData.category === 'other' && (
-                                    <div style={{ marginBottom: '0.75rem', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '0.75rem 0.85rem' }}>
-                                        <label className="form-label required" style={{ color: '#0f172a', display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.35rem' }}>
+                                    <div style={{ marginBottom: '0.55rem', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '0.5rem 0.75rem' }}>
+                                        <label className="form-label required" style={{ color: '#0f172a', display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.25rem' }}>
                                             <span>📦 Enter Other Expense Category / Name</span>
                                         </label>
                                         <input
@@ -955,14 +1121,14 @@ const ExpenseManager = () => {
                                         {formErrors.otherCategoryText ? (
                                             <span className="error-text">{formErrors.otherCategoryText}</span>
                                         ) : (
-                                            <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginTop: '0.25rem', display: 'block' }}>
+                                            <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '0.2rem', display: 'block' }}>
                                                 Specify the custom name for this expense category
                                             </span>
                                         )}
                                     </div>
                                 )}
 
-                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem', marginBottom: '0.75rem' }}>
+                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '0.55rem' }}>
                                     {/* Vendor / Paid To */}
                                     <div>
                                         <label className="form-label">Paid To / Vendor</label>
@@ -988,7 +1154,7 @@ const ExpenseManager = () => {
                                     </div>
                                 </div>
 
-                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem', marginBottom: '1.15rem' }}>
+                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '0.85rem' }}>
                                     {/* Project or PMSG App No */}
                                     <div>
                                         <label className="form-label">Project / PMSG App No</label>
@@ -1015,12 +1181,13 @@ const ExpenseManager = () => {
                                 </div>
 
                                 {/* Modal Actions */}
-                                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', borderTop: '1px solid var(--border-color)', paddingTop: '1rem' }}>
+                                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.65rem', borderTop: '1px solid var(--border-color)', paddingTop: '0.75rem' }}>
                                     <button
                                         type="button"
                                         onClick={() => setIsModalOpen(false)}
                                         className="btn btn-secondary"
                                         disabled={isSaving}
+                                        style={{ padding: '0.45rem 1rem', fontSize: '0.86rem', minHeight: '36px' }}
                                     >
                                         Cancel
                                     </button>
@@ -1028,16 +1195,16 @@ const ExpenseManager = () => {
                                         type="submit"
                                         className="btn btn-emerald"
                                         disabled={isSaving}
-                                        style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minWidth: '120px', justifyContent: 'center' }}
+                                        style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minWidth: '120px', justifyContent: 'center', padding: '0.45rem 1.15rem', fontSize: '0.86rem', minHeight: '36px' }}
                                     >
                                         {isSaving ? (
                                             <>
-                                                <Loader2 size={18} className="animate-spin" />
+                                                <Loader2 size={16} className="animate-spin" />
                                                 <span>Saving...</span>
                                             </>
                                         ) : (
                                             <>
-                                                <Check size={18} />
+                                                <Check size={16} />
                                                 <span>{formData.id ? 'Update Expense' : 'Save Expense'}</span>
                                             </>
                                         )}
@@ -1052,26 +1219,33 @@ const ExpenseManager = () => {
             {/* View Full Expense Details Modal */}
             <AnimatePresence>
                 {viewingExpense && (
-                    <div className="modal-overlay" style={{ zIndex: 99999 }}>
+                    <div className="modal-overlay" style={{ zIndex: 99999, overflowY: 'auto' }}>
                         <motion.div
-                            initial={{ opacity: 0, scale: 0.95, y: 15 }}
+                            initial={{ opacity: 0, scale: 0.98, y: 15 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
-                            exit={{ opacity: 0, scale: 0.95, y: 15 }}
-                            transition={{ duration: 0.2 }}
+                            exit={{ opacity: 0, scale: 0.98, y: 15 }}
+                            transition={{ duration: 0.18 }}
                             className="expense-modal-card card"
-                            style={{ maxWidth: '620px', width: '92%', overflow: 'hidden', padding: '1.4rem 1.75rem' }}
+                            style={{
+                                width: '740px',
+                                maxWidth: 'calc(100vw - 2rem)',
+                                margin: 'auto',
+                                overflow: 'hidden',
+                                padding: '1.25rem 1.6rem',
+                                boxSizing: 'border-box'
+                            }}
                         >
                             {/* Header */}
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.75rem' }}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                                    <div style={{ width: '38px', height: '38px', borderRadius: '10px', backgroundColor: '#eff6ff', color: '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                                        <Eye size={20} />
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.55rem' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                                    <div style={{ width: '34px', height: '34px', borderRadius: '8px', backgroundColor: '#eff6ff', color: '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                        <Eye size={18} />
                                     </div>
                                     <div>
-                                        <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 600, color: 'var(--text-main)' }}>
+                                        <h2 style={{ margin: 0, fontSize: '1.12rem', fontWeight: 600, color: 'var(--text-main)', lineHeight: '1.2' }}>
                                             Expense Details
                                         </h2>
-                                        <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                                        <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--text-muted)' }}>
                                             Complete transaction and vendor information
                                         </p>
                                     </div>
@@ -1080,113 +1254,113 @@ const ExpenseManager = () => {
                                     onClick={() => setViewingExpense(null)}
                                     style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', padding: '4px' }}
                                 >
-                                    <X size={20} />
+                                    <X size={18} />
                                 </button>
                             </div>
 
                             {/* Amount Banner */}
-                            <div style={{ backgroundColor: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '10px', padding: '0.9rem 1.1rem', marginBottom: '1rem' }}>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+                            <div style={{ backgroundColor: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '8px', padding: '0.7rem 1rem', marginBottom: '0.75rem' }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem' }}>
                                     <div>
-                                        <span style={{ fontSize: '0.72rem', fontWeight: 600, color: '#166534', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                                        <span style={{ fontSize: '0.7rem', fontWeight: 600, color: '#166534', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                                             Amount
                                         </span>
-                                        <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#059669', lineHeight: '1.2' }}>
+                                        <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#059669', lineHeight: '1.2' }}>
                                             {formatCurrency(viewingExpense.amount)}
                                         </div>
                                     </div>
                                     {getIndianIndexSummary(viewingExpense.amount)?.unitIndex && (
-                                        <span style={{ backgroundColor: '#059669', color: 'white', fontWeight: 700, fontSize: '0.82rem', padding: '0.25rem 0.75rem', borderRadius: '20px' }}>
+                                        <span style={{ backgroundColor: '#059669', color: 'white', fontWeight: 700, fontSize: '0.78rem', padding: '0.2rem 0.65rem', borderRadius: '16px' }}>
                                             {getIndianIndexSummary(viewingExpense.amount).unitIndex}
                                         </span>
                                     )}
                                 </div>
                                 {getIndianIndexSummary(viewingExpense.amount)?.words && (
-                                    <div style={{ fontSize: '0.8rem', color: '#15803d', marginTop: '0.3rem', fontStyle: 'italic', fontWeight: 500 }}>
+                                    <div style={{ fontSize: '0.78rem', color: '#15803d', marginTop: '0.2rem', fontStyle: 'italic', fontWeight: 500 }}>
                                         {getIndianIndexSummary(viewingExpense.amount).words}
                                     </div>
                                 )}
                             </div>
 
                             {/* Full Description Box */}
-                            <div style={{ marginBottom: '1rem' }}>
-                                <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', display: 'block', marginBottom: '0.3rem' }}>
+                            <div style={{ marginBottom: '0.75rem' }}>
+                                <span style={{ fontSize: '0.72rem', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em', display: 'block', marginBottom: '0.25rem' }}>
                                     Full Description
                                 </span>
                                 <div style={{
                                     backgroundColor: '#f8fafc',
                                     border: '1px solid var(--border-color)',
                                     borderRadius: '8px',
-                                    padding: '0.75rem 0.9rem',
-                                    fontSize: '0.9rem',
+                                    padding: '0.6rem 0.8rem',
+                                    fontSize: '0.88rem',
                                     color: 'var(--text-main)',
-                                    maxHeight: '120px',
+                                    maxHeight: '90px',
                                     overflowY: 'auto',
                                     whiteSpace: 'pre-wrap',
                                     wordBreak: 'break-word',
-                                    lineHeight: '1.5'
+                                    lineHeight: '1.45'
                                 }}>
                                     {viewingExpense.title}
                                 </div>
                             </div>
 
                             {/* Details Grid */}
-                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.75rem 1rem', marginBottom: '1rem', backgroundColor: '#ffffff', border: '1px solid var(--border-color)', borderRadius: '8px', padding: '0.85rem 1rem' }}>
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.65rem 0.9rem', marginBottom: '0.75rem', backgroundColor: '#ffffff', border: '1px solid var(--border-color)', borderRadius: '8px', padding: '0.7rem 0.9rem' }}>
                                 <div>
-                                    <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', display: 'block', textTransform: 'uppercase' }}>Date</span>
-                                    <div style={{ fontSize: '0.88rem', fontWeight: 600, color: 'var(--text-main)', marginTop: '2px' }}>
+                                    <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', display: 'block', textTransform: 'uppercase' }}>Date</span>
+                                    <div style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-main)', marginTop: '2px' }}>
                                         {viewingExpense.date ? format(parseISO(viewingExpense.date), 'dd MMM yyyy') : 'N/A'}
                                     </div>
                                 </div>
 
                                 <div>
-                                    <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', display: 'block', textTransform: 'uppercase' }}>Category</span>
-                                    <div style={{ fontSize: '0.88rem', fontWeight: 600, color: 'var(--text-main)', marginTop: '2px' }}>
+                                    <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', display: 'block', textTransform: 'uppercase' }}>Category</span>
+                                    <div style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-main)', marginTop: '2px' }}>
                                         {EXPENSE_CATEGORIES.find(c => c.id === viewingExpense.category)?.icon}{' '}
                                         {EXPENSE_CATEGORIES.find(c => c.id === viewingExpense.category)?.label || viewingExpense.categoryLabel || viewingExpense.category}
                                     </div>
                                 </div>
 
                                 <div>
-                                    <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', display: 'block', textTransform: 'uppercase' }}>Payment Mode</span>
-                                    <div style={{ fontSize: '0.88rem', fontWeight: 600, color: 'var(--text-main)', marginTop: '2px' }}>
+                                    <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', display: 'block', textTransform: 'uppercase' }}>Payment Mode</span>
+                                    <div style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-main)', marginTop: '2px' }}>
                                         {viewingExpense.paymentMethod || 'Cash'}
                                     </div>
                                 </div>
 
                                 <div>
-                                    <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', display: 'block', textTransform: 'uppercase' }}>Vendor / Paid To</span>
-                                    <div style={{ fontSize: '0.88rem', fontWeight: 600, color: 'var(--text-main)', marginTop: '2px' }}>
+                                    <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', display: 'block', textTransform: 'uppercase' }}>Vendor / Paid To</span>
+                                    <div style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-main)', marginTop: '2px' }}>
                                         {viewingExpense.paidTo || '-'}
                                     </div>
                                 </div>
 
                                 <div>
-                                    <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', display: 'block', textTransform: 'uppercase' }}>Bill / Ref No</span>
-                                    <div style={{ fontSize: '0.88rem', fontWeight: 600, color: 'var(--text-main)', marginTop: '2px' }}>
+                                    <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', display: 'block', textTransform: 'uppercase' }}>Bill / Ref No</span>
+                                    <div style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-main)', marginTop: '2px' }}>
                                         {viewingExpense.referenceNo || '-'}
                                     </div>
                                 </div>
 
                                 <div>
-                                    <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', display: 'block', textTransform: 'uppercase' }}>Project / PMSG</span>
-                                    <div style={{ fontSize: '0.88rem', fontWeight: 600, color: '#2563eb', marginTop: '2px' }}>
+                                    <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', display: 'block', textTransform: 'uppercase' }}>Project / PMSG</span>
+                                    <div style={{ fontSize: '0.85rem', fontWeight: 600, color: '#2563eb', marginTop: '2px' }}>
                                         {viewingExpense.projectOrCustomer || '-'}
                                     </div>
                                 </div>
                             </div>
 
                             {viewingExpense.notes && (
-                                <div style={{ marginBottom: '1rem', backgroundColor: '#f8fafc', padding: '0.65rem 0.85rem', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
-                                    <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', display: 'block', textTransform: 'uppercase', marginBottom: '2px' }}>Additional Remarks / Notes:</span>
-                                    <div style={{ fontSize: '0.85rem', color: 'var(--text-main)' }}>
+                                <div style={{ marginBottom: '0.75rem', backgroundColor: '#f8fafc', padding: '0.55rem 0.75rem', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
+                                    <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', display: 'block', textTransform: 'uppercase', marginBottom: '2px' }}>Additional Remarks / Notes:</span>
+                                    <div style={{ fontSize: '0.82rem', color: 'var(--text-main)' }}>
                                         {viewingExpense.notes}
                                     </div>
                                 </div>
                             )}
 
                             {/* Footer Actions */}
-                            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', borderTop: '1px solid var(--border-color)', paddingTop: '0.85rem' }}>
+                            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.65rem', borderTop: '1px solid var(--border-color)', paddingTop: '0.75rem' }}>
                                 <button
                                     onClick={() => {
                                         const exp = viewingExpense;
@@ -1194,7 +1368,7 @@ const ExpenseManager = () => {
                                         handleOpenEditModal(exp);
                                     }}
                                     className="btn btn-secondary"
-                                    style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}
+                                    style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', padding: '0.45rem 1rem', fontSize: '0.86rem', minHeight: '36px' }}
                                 >
                                     <Edit3 size={16} />
                                     <span>Edit</span>
@@ -1202,6 +1376,7 @@ const ExpenseManager = () => {
                                 <button
                                     onClick={() => setViewingExpense(null)}
                                     className="btn btn-emerald"
+                                    style={{ padding: '0.45rem 1.15rem', fontSize: '0.86rem', minHeight: '36px' }}
                                 >
                                     Close
                                 </button>
