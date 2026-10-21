@@ -6,6 +6,7 @@ import InvoicePreview from './components/InvoicePreview';
 import Dashboard from './components/Dashboard';
 import InvoiceHistory from './components/InvoiceHistory';
 import RecycleBin from './components/RecycleBin';
+import ExpenseManager from './components/ExpenseManager';
 import AlertModal from './components/AlertModal';
 import { motion, AnimatePresence } from 'framer-motion';
 import html2pdf from 'html2pdf.js';
@@ -518,6 +519,8 @@ function App() {
             </div>
           ) : activeTab === 'recyclebin' ? (
             <RecycleBin />
+          ) : activeTab === 'expenses' ? (
+            <ExpenseManager />
           ) : (
             <InvoiceHistory onViewInvoice={handleViewFromHistory} />
           )}

@@ -28,6 +28,39 @@ export const numberToWords = (num) => {
   return words + 'Rupees Only';
 };
 
+export const getIndianIndexSummary = (amountVal) => {
+  if (!amountVal && amountVal !== 0) return null;
+  const num = typeof amountVal === 'string' ? parseFloat(amountVal.replace(/,/g, '')) : Number(amountVal);
+  if (isNaN(num) || num <= 0) return null;
+
+  const formatted = new Intl.NumberFormat('en-IN', {
+    maximumFractionDigits: 2,
+    minimumFractionDigits: Number.isInteger(num) ? 0 : 2
+  }).format(num);
+
+  let unitIndex = '';
+  if (num >= 10000000) {
+    unitIndex = `${(num / 10000000).toFixed(2).replace(/\.00$/, '')} Crore`;
+  } else if (num >= 100000) {
+    unitIndex = `${(num / 100000).toFixed(2).replace(/\.00$/, '')} Lakh`;
+  } else if (num >= 1000) {
+    unitIndex = `${(num / 1000).toFixed(2).replace(/\.00$/, '')} Thousand`;
+  }
+
+  let words = '';
+  try {
+    words = numberToWords(num);
+  } catch (e) {
+    words = '';
+  }
+
+  return {
+    formatted: `₹ ${formatted}`,
+    unitIndex,
+    words
+  };
+};
+
 export const calculateTotals = (items) => {
   let subTotal = 0;
   const hsnSummary = {};
@@ -318,3 +351,79 @@ export const findInvoiceByPmsgNo = async (pmsgNo) => {
   }
 };
 
+export const EXPENSE_CATEGORIES = [
+  { id: 'materials', label: 'Materials & Equipment', icon: '⚡', color: '#2563eb' },
+  { id: 'transport', label: 'Transportation & Delivery', icon: '🚚', color: '#0891b2' },
+  { id: 'labor', label: 'Labor & Installation', icon: '👷', color: '#d97706' },
+  { id: 'travel', label: 'Fuel & Travel', icon: '🚗', color: '#4f46e5' },
+  { id: 'office', label: 'Office & Utilities', icon: '🏢', color: '#059669' },
+  { id: 'food', label: 'Food & Refreshments', icon: '🍽️', color: '#ea580c' },
+  { id: 'repairs', label: 'Repairs & Maintenance', icon: '🔧', color: '#dc2626' },
+  { id: 'govt', label: 'Govt Fees & Approvals', icon: '📋', color: '#7c3aed' },
+  { id: 'other', label: 'Other Expenses', icon: '📦', color: '#64748b' }
+];
+
+export const PAYMENT_METHODS = [
+  'Cash',
+  'UPI / GPay / PhonePe',
+  'Bank Transfer (NEFT/IMPS)',
+  'Cheque',
+  'Card'
+];
+
+export const getExpenses = async () => {
+  try {
+    const querySnapshot = await getDocs(collection(db, 'expenses'));
+    const expenses = [];
+    querySnapshot.forEach((doc) => {
+      const data = doc.data();
+      const id = doc.id;
+      if (data.date && typeof data.date.toDate === 'function') {
+        data.date = data.date.toDate().toISOString();
+      } else if (data.date && data.date.seconds) {
+        data.date = new Date(data.date.seconds * 1000).toISOString();
+      }
+      expenses.push({ id, ...data });
+    });
+    expenses.sort((a, b) => {
+      const dateA = new Date(a.date || a.createdAt || 0).getTime();
+      const dateB = new Date(b.date || b.createdAt || 0).getTime();
+      return dateB - dateA;
+    });
+    return expenses;
+  } catch (error) {
+    console.error('Error getting expenses:', error);
+    return [];
+  }
+};
+
+export const saveExpense = async (expenseData) => {
+  try {
+    const id = expenseData.id || `EXP-${Date.now()}`;
+    const payload = {
+      ...expenseData,
+      id,
+      amount: Number(expenseData.amount) || 0,
+      updatedAt: new Date().toISOString()
+    };
+    if (!payload.createdAt) {
+      payload.createdAt = new Date().toISOString();
+    }
+    const docRef = doc(db, 'expenses', id);
+    await setDoc(docRef, payload, { merge: true });
+    return { success: true, id, data: payload };
+  } catch (error) {
+    console.error('Error saving expense:', error);
+    return { success: false, error };
+  }
+};
+
+export const deleteExpense = async (id) => {
+  try {
+    await deleteDoc(doc(db, 'expenses', id));
+    return true;
+  } catch (error) {
+    console.error('Error deleting expense:', error);
+    return false;
+  }
+};

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { PlusCircle, History, ArrowLeft, FileText, Trash2 } from 'lucide-react';
+import { PlusCircle, History, ArrowLeft, FileText, Trash2, Wallet } from 'lucide-react';
 import { getInvoices } from '../utils/helpers';
 
 const Dashboard = ({ activeTab, setActiveTab, onCreateNewInvoice, onBackToDashboard, children }) => {
@@ -23,6 +23,10 @@ const Dashboard = ({ activeTab, setActiveTab, onCreateNewInvoice, onBackToDashbo
                         </div>
                     </div>
                     <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                        <button onClick={() => setActiveTab('expenses')} className="btn" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', background: '#ecfdf5', color: '#059669', border: '1px solid #a7f3d0', borderRadius: '8px', padding: '0.5rem 1rem', cursor: 'pointer' }}>
+                            <Wallet size={20} />
+                            <span className="hide-on-mobile">Expense Manager</span>
+                        </button>
                         <button onClick={() => setActiveTab('recyclebin')} className="btn" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', background: '#fef2f2', color: '#ef4444', border: '1px solid #fca5a5', borderRadius: '8px', padding: '0.5rem 1rem', cursor: 'pointer' }}>
                             <Trash2 size={20} />
                             <span className="hide-on-mobile">Recycle Bin</span>
@@ -49,7 +53,7 @@ const Dashboard = ({ activeTab, setActiveTab, onCreateNewInvoice, onBackToDashbo
                             transition={{ delay: 0.1 }}
                             className="landing-subtitle"
                         >
-                            Manage your invoicing needs quickly and efficiently.
+                            Manage your invoicing and expenses quickly and efficiently.
                         </motion.p>
                         <motion.div
                             initial={{ opacity: 0, y: -10 }}
@@ -106,6 +110,19 @@ const Dashboard = ({ activeTab, setActiveTab, onCreateNewInvoice, onBackToDashbo
                                 <p>Access, view, and redownload your previously saved invoices.</p>
                             </motion.button>
 
+                            <motion.button
+                                initial={{ opacity: 0, scale: 0.9 }}
+                                animate={{ opacity: 1, scale: 1 }}
+                                transition={{ delay: 0.4 }}
+                                onClick={() => setActiveTab('expenses')}
+                                className="landing-card expense-card"
+                            >
+                                <div className="card-icon-wrapper">
+                                    <Wallet size={48} />
+                                </div>
+                                <h2>Expense Manager</h2>
+                                <p>Track company expenses, vendor bills, site labor & download reports.</p>
+                            </motion.button>
                         </div>
                     </div>
                 </main>

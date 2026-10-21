@@ -129,3 +129,126 @@ export const generateExportFile = async (invoices, exportFormat) => {
         saveAs(blob, `Invoices_Export_${format(new Date(), 'yyyyMMdd_HHmmss')}.csv`);
     }
 };
+
+export const exportExpensesReport = async (expenses, exportFormat = 'xlsx') => {
+    if (!expenses || expenses.length === 0) {
+        return;
+    }
+
+    const rows = expenses.map((item, index) => {
+        let dateStr = 'N/A';
+        try {
+            if (item.date) {
+                dateStr = format(new Date(item.date), 'dd MMM yyyy');
+            }
+        } catch (e) {
+            dateStr = String(item.date || 'N/A');
+        }
+
+        return {
+            'Sl No': index + 1,
+            'Date': dateStr,
+            'Expense Title': item.title || 'Untitled Expense',
+            'Category': item.categoryLabel || item.category || 'General',
+            'Vendor / Paid To': item.paidTo || '-',
+            'Payment Mode': item.paymentMethod || 'Cash',
+            'Reference / Bill No': item.referenceNo || '-',
+            'Project / PMSG App No': item.projectOrCustomer || '-',
+            'Amount': Number(item.amount) || 0,
+            'Notes': item.notes || '-'
+        };
+    });
+
+    if (exportFormat === 'xlsx') {
+        const workbook = new ExcelJS.Workbook();
+        workbook.creator = 'Suryodhaya Green Solar';
+        workbook.created = new Date();
+
+        const worksheet = workbook.addWorksheet('Expenses');
+
+        worksheet.columns = [
+            { header: 'Sl No', key: 'Sl No', width: 8 },
+            { header: 'Date', key: 'Date', width: 14 },
+            { header: 'Expense Title', key: 'Expense Title', width: 30 },
+            { header: 'Category', key: 'Category', width: 24 },
+            { header: 'Vendor / Paid To', key: 'Vendor / Paid To', width: 22 },
+            { header: 'Payment Mode', key: 'Payment Mode', width: 20 },
+            { header: 'Reference / Bill No', key: 'Reference / Bill No', width: 20 },
+            { header: 'Project / PMSG App No', key: 'Project / PMSG App No', width: 22 },
+            { header: 'Amount (₹)', key: 'Amount', width: 18 },
+            { header: 'Notes', key: 'Notes', width: 28 }
+        ];
+
+        worksheet.addRows(rows);
+
+        // Header styling (Emerald Solar theme)
+        worksheet.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
+        worksheet.getRow(1).fill = {
+            type: 'pattern',
+            pattern: 'solid',
+            fgColor: { argb: 'FF059669' } // Emerald 600
+        };
+        worksheet.getRow(1).alignment = { vertical: 'middle', horizontal: 'center' };
+        worksheet.getRow(1).height = 24;
+
+        // Format Amount column
+        const amountCol = worksheet.getColumn('Amount');
+        amountCol.numFmt = '"₹"#,##0.00';
+        amountCol.alignment = { horizontal: 'right', vertical: 'middle' };
+
+        // Center align specific columns
+        ['Sl No', 'Date', 'Payment Mode'].forEach(colName => {
+            const col = worksheet.getColumn(colName);
+            col.alignment = { horizontal: 'center', vertical: 'middle' };
+        });
+
+        // Add styling & borders
+        worksheet.eachRow((row, rowNumber) => {
+            row.eachCell({ includeEmpty: true }, (cell) => {
+                cell.border = {
+                    top: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+                    left: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+                    bottom: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+                    right: { style: 'thin', color: { argb: 'FFE2E8F0' } }
+                };
+            });
+        });
+
+        // Add Total summary row
+        const totalAmount = expenses.reduce((acc, curr) => acc + (Number(curr.amount) || 0), 0);
+        const totalRowIndex = worksheet.rowCount + 1;
+        const totalRow = worksheet.getRow(totalRowIndex);
+        totalRow.getCell(3).value = 'TOTAL EXPENSES';
+        totalRow.getCell(3).font = { bold: true, color: { argb: 'FF0F172A' } };
+        totalRow.getCell(9).value = totalAmount;
+        totalRow.getCell(9).font = { bold: true, color: { argb: 'FF059669' } };
+        totalRow.getCell(9).numFmt = '"₹"#,##0.00';
+        totalRow.height = 22;
+
+        const buffer = await workbook.xlsx.writeBuffer();
+        const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        saveAs(blob, `Suryodhaya_Expenses_${format(new Date(), 'yyyyMMdd_HHmmss')}.xlsx`);
+
+    } else if (exportFormat === 'csv') {
+        const headers = Object.keys(rows[0]);
+        const csvRows = [
+            headers.join(','),
+            ...rows.map(row =>
+                headers.map(header => {
+                    let val = row[header];
+                    if (typeof val === 'string') {
+                        val = val.replace(/"/g, '""');
+                        if (val.includes(',') || val.includes('\n')) {
+                            val = `"${val}"`;
+                        }
+                    }
+                    return val;
+                }).join(',')
+            )
+        ];
+
+        const csvContent = csvRows.join('\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        saveAs(blob, `Suryodhaya_Expenses_${format(new Date(), 'yyyyMMdd_HHmmss')}.csv`);
+    }
+};

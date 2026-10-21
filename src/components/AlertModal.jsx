@@ -18,7 +18,7 @@ const AlertModal = ({
 
     return (
         <div className="modal-overlay">
-            <div className="modal-content card" style={{ animation: 'modalPopup 0.3s ease-out' }}>
+            <div className="modal-content card" style={{ animation: 'modalPopup 0.3s ease-out', maxWidth: '420px', width: '92%' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '1rem', gap: '0.5rem' }}>
                     <img src="/logo.png" alt="Suryodhaya Green Solar Logo" className="responsive-logo logo-alert" />
                     <span style={{ fontWeight: 'bold', fontSize: '1.2rem', color: 'var(--text-color)' }}>Suryodhaya Green Solar</span>
@@ -29,7 +29,7 @@ const AlertModal = ({
                     {type === 'error' && <AlertCircle size={48} />}
                 </div>
                 <h2 style={{ marginTop: 0, marginBottom: '0.5rem', fontSize: '1.25rem', color: 'black' }}>{title}</h2>
-                <p style={{ color: '#64748b', marginBottom: '1.5rem', lineHeight: '1.5' }}>{message}</p>
+                <div style={{ color: '#64748b', marginBottom: '1.5rem', lineHeight: '1.5', wordBreak: 'break-word', overflowWrap: 'anywhere' }}>{message}</div>
                 <div style={{ display: 'flex', justifyContent: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                     {showCancel && (
                         <button className="btn btn-secondary" onClick={onCancel} style={{ flex: 1, minWidth: '80px', justifyContent: 'center' }}>{cancelText}</button>
