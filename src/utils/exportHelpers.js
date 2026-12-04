@@ -1,6 +1,21 @@
 import ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';
 import { format } from 'date-fns';
+import html2pdf from 'html2pdf.js';
+import { numberToWords } from './helpers';
+
+const toWords = (val) => {
+    const n = Math.round(Number(val) || 0);
+    return n > 0 ? numberToWords(n) : 'Zero Rupees Only';
+};
+
+const escapeHtml = (str) =>
+    String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
 
 export const generateExportFile = async (invoices, exportFormat) => {
     // 1. Flatten the invoice data
@@ -103,30 +118,126 @@ export const generateExportFile = async (invoices, exportFormat) => {
         const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
         saveAs(blob, `Invoices_Export_${format(new Date(), 'yyyyMMdd_HHmmss')}.xlsx`);
 
-    } else if (exportFormat === 'csv') {
+    } else if (exportFormat === 'pdf') {
         if (flattenedData.length === 0) return;
-        
-        const headers = Object.keys(flattenedData[0]);
-        const csvRows = [
-            headers.join(','),
-            ...flattenedData.map(row => 
-                headers.map(header => {
-                    let val = row[header];
-                    // Escape quotes and wrap in quotes if contains comma or newline
-                    if (typeof val === 'string') {
-                        val = val.replace(/"/g, '""');
-                        if (val.includes(',') || val.includes('\n')) {
-                            val = `"${val}"`;
-                        }
-                    }
-                    return val;
-                }).join(',')
-            )
-        ];
 
-        const csvContent = csvRows.join('\n');
-        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-        saveAs(blob, `Invoices_Export_${format(new Date(), 'yyyyMMdd_HHmmss')}.csv`);
+        const formatInr = (num) =>
+            new Intl.NumberFormat('en-IN', {
+                style: 'currency',
+                currency: 'INR',
+                minimumFractionDigits: 2
+            }).format(Number(num) || 0);
+
+        const totalSub = flattenedData.reduce((sum, r) => sum + (Number(r['Subtotal']) || 0), 0);
+        const totalTax = flattenedData.reduce((sum, r) => sum + (Number(r['Total GST']) || 0), 0);
+        const totalGrand = flattenedData.reduce((sum, r) => sum + (Number(r['Grand Total']) || 0), 0);
+
+        const rowsHtml = flattenedData.map((row, idx) => `
+            <tr style="background:${idx % 2 === 0 ? '#ffffff' : '#f8fafc'};">
+                <td style="padding:6px 8px;border:1px solid #cbd5e1;font-weight:600;color:#1e40af;">${escapeHtml(row['Invoice No'])}</td>
+                <td style="padding:6px 8px;border:1px solid #cbd5e1;white-space:nowrap;">${escapeHtml(row['Date'])}</td>
+                <td style="padding:6px 8px;border:1px solid #cbd5e1;">${escapeHtml(row['PMSG App No'])}</td>
+                <td style="padding:6px 8px;border:1px solid #cbd5e1;">${escapeHtml(row['Client Name'])}</td>
+                <td style="padding:6px 8px;border:1px solid #cbd5e1;text-align:right;white-space:nowrap;">${formatInr(row['Subtotal'])}</td>
+                <td style="padding:6px 8px;border:1px solid #cbd5e1;text-align:right;white-space:nowrap;">${formatInr(row['Total GST'])}</td>
+                <td style="padding:6px 8px;border:1px solid #cbd5e1;text-align:right;font-weight:700;white-space:nowrap;">${formatInr(row['Grand Total'])}</td>
+            </tr>
+        `).join('');
+
+        const wrapper = document.createElement('div');
+        wrapper.style.position = 'fixed';
+        wrapper.style.left = '-99999px';
+        wrapper.style.top = '0';
+        wrapper.style.width = '1050px';
+        wrapper.style.background = '#ffffff';
+        wrapper.style.zIndex = '-1';
+
+        const container = document.createElement('div');
+        container.style.fontFamily = 'Arial, sans-serif';
+        container.style.color = '#0f172a';
+        container.style.padding = '12px';
+        container.style.background = '#ffffff';
+        const logoUrl = `${window.location.origin}/logo.png`;
+        container.innerHTML = `
+            <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #1e40af;padding-bottom:10px;margin-bottom:12px;">
+                <div style="display:flex;align-items:center;gap:12px;">
+                    <img src="${logoUrl}" alt="Suryodhaya Green Solar Logo" style="height:64px;width:auto;object-fit:contain;" />
+                    <div>
+                        <div style="font-size:20px;font-weight:700;color:#1e40af;letter-spacing:0.3px;">SURYODHAYA GREEN SOLAR</div>
+                        <div style="font-size:11px;color:#334155;line-height:1.35;margin-top:2px;">
+                            #11-35, KOTLOPALLI (V), Chilamathur (M),<br/>
+                            SRI SATYA SAI (D), ANDHRA PRADESH (S) PIN-515601
+                        </div>
+                    </div>
+                </div>
+                <div style="text-align:right;font-size:11px;color:#334155;line-height:1.45;">
+                    <div style="font-weight:700;color:#0f172a;font-size:12px;">Prop : D.Gowthami</div>
+                    <div style="font-weight:600;">Contact No : 6305256408, 9701864622</div>
+                    <div style="color:#64748b;margin-top:2px;">Invoices Export Report (${flattenedData.length} records)</div>
+                    <div style="color:#64748b;">Generated: ${format(new Date(), 'dd MMM yyyy, hh:mm a')}</div>
+                </div>
+            </div>
+            <table style="width:100%;border-collapse:collapse;font-size:11px;">
+                <thead>
+                    <tr style="background:#1e40af;color:#ffffff;">
+                        <th style="padding:7px 8px;border:1px solid #1e40af;text-align:left;">Invoice No</th>
+                        <th style="padding:7px 8px;border:1px solid #1e40af;text-align:left;">Date</th>
+                        <th style="padding:7px 8px;border:1px solid #1e40af;text-align:left;">PMSG App No</th>
+                        <th style="padding:7px 8px;border:1px solid #1e40af;text-align:left;">Client Name</th>
+                        <th style="padding:7px 8px;border:1px solid #1e40af;text-align:right;">Subtotal</th>
+                        <th style="padding:7px 8px;border:1px solid #1e40af;text-align:right;">Total GST</th>
+                        <th style="padding:7px 8px;border:1px solid #1e40af;text-align:right;">Grand Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${rowsHtml}
+                    <tr style="background:#eff6ff;font-weight:700;">
+                        <td colspan="4" style="padding:7px 8px;border:1px solid #cbd5e1;text-align:right;">TOTAL</td>
+                        <td style="padding:7px 8px;border:1px solid #cbd5e1;text-align:right;white-space:nowrap;">${formatInr(totalSub)}</td>
+                        <td style="padding:7px 8px;border:1px solid #cbd5e1;text-align:right;white-space:nowrap;">${formatInr(totalTax)}</td>
+                        <td style="padding:7px 8px;border:1px solid #cbd5e1;text-align:right;color:#1e40af;white-space:nowrap;">${formatInr(totalGrand)}</td>
+                    </tr>
+                </tbody>
+            </table>
+            <div style="margin-top:14px;border:1px solid #cbd5e1;border-radius:6px;background:#f8fafc;padding:10px 12px;font-size:11px;page-break-inside:avoid;">
+                <div style="font-weight:700;color:#1e40af;margin-bottom:6px;font-size:12px;border-bottom:1px solid #e2e8f0;padding-bottom:4px;">Summary</div>
+                <table style="width:100%;border-collapse:collapse;font-size:11px;">
+                    <tr>
+                        <td style="padding:4px 0;font-weight:600;color:#334155;width:210px;">Total Amount Without Tax:</td>
+                        <td style="padding:4px 8px;font-weight:700;color:#0f172a;white-space:nowrap;width:140px;">${formatInr(totalSub)}</td>
+                        <td style="padding:4px 0;color:#475569;">(${escapeHtml(toWords(totalSub))})</td>
+                    </tr>
+                    <tr>
+                        <td style="padding:4px 0;font-weight:600;color:#334155;">Total Tax Paid (GST):</td>
+                        <td style="padding:4px 8px;font-weight:700;color:#0f172a;white-space:nowrap;">${formatInr(totalTax)}</td>
+                        <td style="padding:4px 0;color:#475569;">(${escapeHtml(toWords(totalTax))})</td>
+                    </tr>
+                    <tr style="border-top:1px solid #cbd5e1;">
+                        <td style="padding:6px 0 2px;font-weight:700;color:#1e40af;">Grand Total (With Tax):</td>
+                        <td style="padding:6px 8px 2px;font-weight:700;color:#1e40af;white-space:nowrap;">${formatInr(totalGrand)}</td>
+                        <td style="padding:6px 0 2px;font-weight:600;color:#0f172a;">(${escapeHtml(toWords(totalGrand))})</td>
+                    </tr>
+                </table>
+            </div>
+        `;
+
+        wrapper.appendChild(container);
+        document.body.appendChild(wrapper);
+
+        const opt = {
+            margin: 10,
+            filename: `Invoices_Export_${format(new Date(), 'yyyyMMdd_HHmmss')}.pdf`,
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: { scale: 2, useCORS: true, windowWidth: 1050 },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' },
+            pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+        };
+
+        try {
+            await html2pdf().from(container).set(opt).save();
+        } finally {
+            document.body.removeChild(wrapper);
+        }
     }
 };
 

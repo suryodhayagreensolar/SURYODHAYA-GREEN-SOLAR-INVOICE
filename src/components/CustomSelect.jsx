@@ -1,125 +1,55 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { ChevronDown, Check } from 'lucide-react';
 
-const CustomSelect = ({
-    value,
-    onChange,
-    options = [],
-    placeholder = 'Select option...',
-    style = {},
-    buttonStyle = {},
-    menuStyle = {},
-    className = '',
-    id
-}) => {
+const CustomSelect = ({ value, onChange, options, placeholder = 'Select...' }) => {
     const [isOpen, setIsOpen] = useState(false);
     const containerRef = useRef(null);
 
-    // Normalize options
-    const normalizedOptions = options.map(opt => {
-        if (typeof opt === 'string') {
-            return { value: opt, label: opt };
-        }
-        return opt;
-    });
-
-    const selectedOption = normalizedOptions.find(opt => opt.value === value);
-
-    // Click outside handler
     useEffect(() => {
-        const handleClickOutside = (event) => {
-            if (containerRef.current && !containerRef.current.contains(event.target)) {
+        const handleClickOutside = (e) => {
+            if (containerRef.current && !containerRef.current.contains(e.target)) {
                 setIsOpen(false);
             }
         };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
 
-        if (isOpen) {
-            document.addEventListener('mousedown', handleClickOutside);
-            document.addEventListener('touchstart', handleClickOutside);
-        }
-        return () => {
-            document.removeEventListener('mousedown', handleClickOutside);
-            document.removeEventListener('touchstart', handleClickOutside);
-        };
-    }, [isOpen]);
-
-    // Handle key press (Escape to close)
-    useEffect(() => {
-        const handleKeyDown = (e) => {
-            if (e.key === 'Escape' && isOpen) {
-                setIsOpen(false);
-            }
-        };
-        if (isOpen) {
-            window.addEventListener('keydown', handleKeyDown);
-        }
-        return () => {
-            window.removeEventListener('keydown', handleKeyDown);
-        };
-    }, [isOpen]);
-
-    const handleSelect = (val) => {
-        onChange(val);
-        setIsOpen(false);
-    };
+    const selectedOption = options.find((opt) => String(opt.value) === String(value));
 
     return (
-        <div
-            ref={containerRef}
-            className={`custom-select-wrapper ${className}`}
-            style={{ position: 'relative', width: '100%', ...style }}
-        >
+        <div className="custom-select" ref={containerRef}>
             <button
                 type="button"
-                id={id}
-                onClick={() => setIsOpen(prev => !prev)}
-                className={`custom-select-trigger ${isOpen ? 'active' : ''}`}
-                style={buttonStyle}
-                aria-haspopup="listbox"
+                className={`custom-select-trigger ${isOpen ? 'open' : ''}`}
+                onClick={() => setIsOpen((prev) => !prev)}
                 aria-expanded={isOpen}
             >
-                <div className="custom-select-selected-content">
-                    {selectedOption?.icon && (
-                        <span className="custom-select-icon">{selectedOption.icon}</span>
-                    )}
-                    <span className="custom-select-text">
-                        {selectedOption ? selectedOption.label : placeholder}
-                    </span>
-                </div>
-                <ChevronDown
-                    size={15}
-                    className="custom-select-chevron"
-                    style={{
-                        transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)',
-                        transition: 'transform 0.2s ease',
-                        color: 'var(--text-muted)',
-                        flexShrink: 0
-                    }}
-                />
+                <span className={selectedOption && String(selectedOption.value) !== '' ? '' : 'custom-select-placeholder'}>
+                    {selectedOption ? selectedOption.label : placeholder}
+                </span>
+                <ChevronDown size={16} className={`custom-select-arrow ${isOpen ? 'rotated' : ''}`} />
             </button>
 
             {isOpen && (
-                <div className="custom-select-dropdown" style={menuStyle} role="listbox">
-                    {normalizedOptions.map((opt) => {
-                        const isSelected = opt.value === value;
+                <div className="custom-select-menu" role="listbox">
+                    {options.map((opt) => {
+                        const isSelected = String(opt.value) === String(value);
                         return (
-                            <div
-                                key={opt.value}
-                                onClick={() => handleSelect(opt.value)}
-                                className={`custom-select-option ${isSelected ? 'selected' : ''}`}
+                            <button
+                                key={String(opt.value)}
+                                type="button"
                                 role="option"
                                 aria-selected={isSelected}
+                                className={`custom-select-option ${isSelected ? 'selected' : ''}`}
+                                onClick={() => {
+                                    onChange(String(opt.value));
+                                    setIsOpen(false);
+                                }}
                             >
-                                <div className="custom-select-option-left">
-                                    {opt.icon && (
-                                        <span className="custom-select-icon">{opt.icon}</span>
-                                    )}
-                                    <span className="custom-select-option-label">{opt.label}</span>
-                                </div>
-                                {isSelected && (
-                                    <Check size={15} className="custom-select-check" />
-                                )}
-                            </div>
+                                <span>{opt.label}</span>
+                                {isSelected && <Check size={14} />}
+                            </button>
                         );
                     })}
                 </div>

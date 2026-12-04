@@ -69,18 +69,37 @@ const InvoiceForm = ({ data, setData, onViewInvoice }) => {
         setData(prev => ({ ...prev, items: newItems }));
     };
 
-    const getPmsgNumericPart = (val) => {
+    const getNameWithoutPrefix = (val) => {
         if (!val) return '';
-        return val.replace(/^NP-APSPD-/, '');
+        return String(val).replace(/^Mr\/Mrs\s*/i, '');
+    };
+
+    const handlePrefixedNameChange = (section, val) => {
+        const cleanName = String(val).replace(/^Mr\/Mrs\s*/i, '');
+        setData(prev => ({
+            ...prev,
+            [section]: { ...prev[section], name: `Mr/Mrs ${cleanName}` }
+        }));
+    };
+
+    const getMobileWithoutPrefix = (val) => {
+        if (!val) return '';
+        return String(val).replace(/^\+91\s*/, '');
+    };
+
+    const handlePrefixedMobileChange = (section, val) => {
+        const cleanMobile = String(val).replace(/^\+91\s*/, '').trimStart();
+        setData(prev => ({
+            ...prev,
+            [section]: { ...prev[section], mobile: cleanMobile ? `+91 ${cleanMobile}` : '' }
+        }));
     };
 
     const handlePmsgChange = (val) => {
-        const numeric = val.replace(/^NP-APSPD-/, '').trim();
-        const fullNo = numeric ? `NP-APSPD-${numeric}` : '';
         setData(prev => ({
             ...prev,
-            pmsgNo: fullNo,
-            buyer: { ...prev.buyer, pmsgNo: fullNo }
+            pmsgNo: val,
+            buyer: { ...prev.buyer, pmsgNo: val }
         }));
     };
 
@@ -152,46 +171,29 @@ const InvoiceForm = ({ data, setData, onViewInvoice }) => {
                 <h3 className="section-title"><User size={20} /> Buyer Details</h3>
                 <div className="input-group">
                     <label>PMSG Application Number</label>
-                    <div style={{ display: 'flex', alignItems: 'center' }}>
-                        <span style={{
-                            padding: '0.6rem 0.8rem',
-                            backgroundColor: '#f1f5f9',
-                            border: '1px solid var(--border-color)',
-                            borderRight: 'none',
-                            borderRadius: '8px 0 0 8px',
-                            fontWeight: '600',
-                            color: 'var(--primary)',
-                            fontSize: '0.9rem',
-                            whiteSpace: 'nowrap',
-                            userSelect: 'none'
-                        }}>
-                            NP-APSPD-
-                        </span>
-                        <input
-                            type="text"
-                            style={{ borderRadius: '0 8px 8px 0', flex: 1 }}
-                            value={getPmsgNumericPart(data.pmsgNo || data.buyer?.pmsgNo)}
-                            onChange={(e) => handlePmsgChange(e.target.value)}
-                            placeholder="XXXXXXXX"
-                        />
-                    </div>
+                    <input
+                        type="text"
+                        value={data.pmsgNo || data.buyer?.pmsgNo || ''}
+                        onChange={(e) => handlePmsgChange(e.target.value)}
+                        placeholder="Enter Application Number"
+                    />
                     {duplicateInvoice && (
                         <div style={{
                             marginTop: '0.6rem',
                             padding: '0.85rem 1rem',
-                            backgroundColor: '#fffbebfb',
-                            border: '1px solid #fde68a',
-                            borderLeft: '4px solid #f59e0b',
-                            borderRadius: '8px',
+                            backgroundColor: 'var(--sun-soft)',
+                            border: '1px solid var(--sun)',
+                            borderLeft: '4px solid var(--sun)',
+                            borderRadius: '12px',
                             display: 'flex',
                             flexDirection: 'column',
                             gap: '0.5rem'
                         }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#b45309', fontWeight: 600, fontSize: '0.9rem' }}>
-                                <AlertTriangle size={18} color="#d97706" />
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--sun-ink)', fontWeight: 700, fontSize: '0.9rem' }}>
+                                <AlertTriangle size={18} color="var(--sun-ink)" />
                                 <span>Invoice already created for this Application Number!</span>
                             </div>
-                            <div style={{ fontSize: '0.85rem', color: '#92400e', lineHeight: '1.4' }}>
+                            <div style={{ fontSize: '0.85rem', color: 'var(--sun-ink)', lineHeight: '1.4' }}>
                                 Invoice <strong>#{duplicateInvoice.invoiceNo}</strong> was previously created for <strong>{duplicateInvoice.buyer?.name || 'Customer'}</strong>.
                             </div>
                             <div>
@@ -200,13 +202,13 @@ const InvoiceForm = ({ data, setData, onViewInvoice }) => {
                                     className="btn"
                                     onClick={() => onViewInvoice && onViewInvoice(duplicateInvoice)}
                                     style={{
-                                        backgroundColor: '#f59e0b',
-                                        color: 'white',
+                                        backgroundColor: 'var(--sun)',
+                                        color: '#3a2503',
                                         border: 'none',
                                         padding: '0.45rem 0.9rem',
-                                        borderRadius: '6px',
+                                        borderRadius: '12px',
                                         fontSize: '0.85rem',
-                                        fontWeight: 600,
+                                        fontWeight: 700,
                                         cursor: 'pointer',
                                         display: 'inline-flex',
                                         alignItems: 'center',
@@ -222,12 +224,56 @@ const InvoiceForm = ({ data, setData, onViewInvoice }) => {
                 </div>
                 <div className="input-group">
                     <label>Name</label>
-                    <input type="text" value={data.buyer.name} onChange={(e) => handleChange(e, 'buyer', 'name')} />
+                    <div style={{ display: 'flex', alignItems: 'center' }}>
+                        <span style={{
+                            padding: '10px 14px',
+                            backgroundColor: 'var(--bg)',
+                            border: '1px solid var(--line)',
+                            borderRight: 'none',
+                            borderRadius: '12px 0 0 12px',
+                            fontWeight: 700,
+                            color: 'var(--primary-deep)',
+                            fontSize: '15px',
+                            whiteSpace: 'nowrap',
+                            userSelect: 'none'
+                        }}>
+                            Mr/Mrs
+                        </span>
+                        <input
+                            type="text"
+                            style={{ borderRadius: '0 12px 12px 0', flex: 1 }}
+                            value={getNameWithoutPrefix(data.buyer?.name)}
+                            placeholder="Enter Buyer Name"
+                            onChange={(e) => handlePrefixedNameChange('buyer', e.target.value)}
+                        />
+                    </div>
                 </div>
                 <div className="grid-2">
                     <div className="input-group">
                         <label>Mobile Number</label>
-                        <input type="text" value={data.buyer.mobile || ''} onChange={(e) => handleChange(e, 'buyer', 'mobile')} />
+                        <div style={{ display: 'flex', alignItems: 'center' }}>
+                            <span style={{
+                                padding: '10px 14px',
+                                backgroundColor: 'var(--bg)',
+                                border: '1px solid var(--line)',
+                                borderRight: 'none',
+                                borderRadius: '12px 0 0 12px',
+                                fontWeight: 700,
+                                color: 'var(--primary-deep)',
+                                fontSize: '15px',
+                                whiteSpace: 'nowrap',
+                                userSelect: 'none'
+                            }}>
+                                +91
+                            </span>
+                            <input
+                                type="tel"
+                                style={{ borderRadius: '0 12px 12px 0', flex: 1 }}
+                                value={getMobileWithoutPrefix(data.buyer?.mobile)}
+                                placeholder="Enter Mobile Number"
+                                onChange={(e) => handlePrefixedMobileChange('buyer', e.target.value)}
+                            />
+                        </div>
                     </div>
                 </div>
                 <div className="input-group">
@@ -250,12 +296,56 @@ const InvoiceForm = ({ data, setData, onViewInvoice }) => {
                 <h3 className="section-title"><Building2 size={20} /> Consignee Details</h3>
                 <div className="input-group">
                     <label>Name</label>
-                    <input type="text" value={data.consignee.name} onChange={(e) => handleChange(e, 'consignee', 'name')} />
+                    <div style={{ display: 'flex', alignItems: 'center' }}>
+                        <span style={{
+                            padding: '10px 14px',
+                            backgroundColor: 'var(--bg)',
+                            border: '1px solid var(--line)',
+                            borderRight: 'none',
+                            borderRadius: '12px 0 0 12px',
+                            fontWeight: 700,
+                            color: 'var(--primary-deep)',
+                            fontSize: '15px',
+                            whiteSpace: 'nowrap',
+                            userSelect: 'none'
+                        }}>
+                            Mr/Mrs
+                        </span>
+                        <input
+                            type="text"
+                            style={{ borderRadius: '0 12px 12px 0', flex: 1 }}
+                            value={getNameWithoutPrefix(data.consignee?.name)}
+                            placeholder="Enter Consignee Name"
+                            onChange={(e) => handlePrefixedNameChange('consignee', e.target.value)}
+                        />
+                    </div>
                 </div>
                 <div className="grid-2">
                     <div className="input-group">
                         <label>Mobile Number</label>
-                        <input type="text" value={data.consignee.mobile || ''} onChange={(e) => handleChange(e, 'consignee', 'mobile')} />
+                        <div style={{ display: 'flex', alignItems: 'center' }}>
+                            <span style={{
+                                padding: '10px 14px',
+                                backgroundColor: 'var(--bg)',
+                                border: '1px solid var(--line)',
+                                borderRight: 'none',
+                                borderRadius: '12px 0 0 12px',
+                                fontWeight: 700,
+                                color: 'var(--primary-deep)',
+                                fontSize: '15px',
+                                whiteSpace: 'nowrap',
+                                userSelect: 'none'
+                            }}>
+                                +91
+                            </span>
+                            <input
+                                type="tel"
+                                style={{ borderRadius: '0 12px 12px 0', flex: 1 }}
+                                value={getMobileWithoutPrefix(data.consignee?.mobile)}
+                                placeholder="Enter Mobile Number"
+                                onChange={(e) => handlePrefixedMobileChange('consignee', e.target.value)}
+                            />
+                        </div>
                     </div>
                 </div>
                 <div className="input-group">

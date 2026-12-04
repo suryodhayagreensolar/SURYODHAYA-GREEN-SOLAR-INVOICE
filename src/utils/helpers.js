@@ -144,7 +144,13 @@ export const saveInvoice = async (invoiceData) => {
   try {
     // We use the invoiceNo as the document ID for ease of retrieval and uniqueness
     const invoiceRef = doc(db, 'invoices', invoiceData.invoiceNo);
-    await setDoc(invoiceRef, invoiceData);
+    const now = new Date().toISOString();
+    const payload = {
+      ...invoiceData,
+      createdAt: invoiceData.createdAt || now,
+      updatedAt: now
+    };
+    await setDoc(invoiceRef, payload);
     return true;
   } catch (error) {
     console.error('Error saving invoice:', error);
@@ -333,17 +339,14 @@ export const saveTemplateData = async (templateData) => {
 export const findInvoiceByPmsgNo = async (pmsgNo) => {
   if (!pmsgNo) return null;
   const trimmed = String(pmsgNo).trim();
-  if (!trimmed || trimmed === 'NP-APSPD-' || trimmed === 'NP-APSPD-XXXXXXXX') return null;
-  const numericPart = trimmed.replace(/^NP-APSPD-/, '').trim();
-  if (!numericPart || numericPart.length < 3) return null;
+  if (!trimmed || trimmed.length < 3) return null;
 
   try {
     const invoices = await getInvoices();
     return invoices.find(inv => {
       const invPmsg = inv.pmsgNo || inv.buyer?.pmsgNo;
       if (!invPmsg) return false;
-      const invNumeric = String(invPmsg).replace(/^NP-APSPD-/, '').trim();
-      return invNumeric.toLowerCase() === numericPart.toLowerCase();
+      return String(invPmsg).trim().toLowerCase() === trimmed.toLowerCase();
     }) || null;
   } catch (error) {
     console.error('Error searching invoice by PMSG No:', error);

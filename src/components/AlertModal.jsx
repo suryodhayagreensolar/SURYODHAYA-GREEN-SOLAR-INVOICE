@@ -1,5 +1,4 @@
 import React from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { CheckCircle2, AlertCircle, AlertTriangle } from 'lucide-react';
 
 const AlertModal = ({
@@ -10,34 +9,54 @@ const AlertModal = ({
 }) => {
     if (!isOpen) return null;
 
-    const getIconColor = () => {
-        if (type === 'success') return '#10b981';
-        if (type === 'warning') return '#eab308'; // yellow-500
-        return '#ef4444'; // red-500
+    const getIconStyle = () => {
+        if (type === 'success') return { color: 'var(--primary)', bg: 'var(--primary-soft)' };
+        if (type === 'warning') return { color: 'var(--sun-ink)', bg: 'var(--sun-soft)' };
+        return { color: 'var(--danger)', bg: 'var(--danger-soft)' };
     };
+
+    const { color, bg } = getIconStyle();
+
+    const hasThreeButtons = showCancel && showSave;
 
     return (
         <div className="modal-overlay">
-            <div className="modal-content card" style={{ animation: 'modalPopup 0.3s ease-out', maxWidth: '420px', width: '92%' }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '1rem', gap: '0.5rem' }}>
-                    <img src="/logo.png" alt="Suryodhaya Green Solar Logo" className="responsive-logo logo-alert" />
-                    <span style={{ fontWeight: 'bold', fontSize: '1.2rem', color: 'var(--text-color)' }}>Suryodhaya Green Solar</span>
+            <div
+                className="modal-content card"
+                style={{
+                    animation: 'modalPopup 0.2s ease-out',
+                    maxWidth: hasThreeButtons ? '460px' : '380px',
+                    width: '92%',
+                    padding: '1.75rem 1.5rem 1.5rem',
+                    textAlign: 'center',
+                    borderRadius: '16px'
+                }}
+            >
+                <div style={{
+                    width: '52px',
+                    height: '52px',
+                    borderRadius: '50%',
+                    backgroundColor: bg,
+                    color,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    margin: '0 auto 1rem auto'
+                }}>
+                    {type === 'success' && <CheckCircle2 size={28} />}
+                    {type === 'warning' && <AlertTriangle size={28} />}
+                    {type === 'error' && <AlertCircle size={28} />}
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1rem', color: getIconColor() }}>
-                    {type === 'success' && <CheckCircle2 size={48} />}
-                    {type === 'warning' && <AlertTriangle size={48} />}
-                    {type === 'error' && <AlertCircle size={48} />}
-                </div>
-                <h2 style={{ marginTop: 0, marginBottom: '0.5rem', fontSize: '1.25rem', color: 'black' }}>{title}</h2>
-                <div style={{ color: '#64748b', marginBottom: '1.5rem', lineHeight: '1.5', wordBreak: 'break-word', overflowWrap: 'anywhere' }}>{message}</div>
-                <div style={{ display: 'flex', justifyContent: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                <h2 style={{ margin: '0 0 0.4rem 0', fontSize: '18px', fontWeight: 700, color: 'var(--primary-deep)' }}>{title}</h2>
+                <div style={{ color: 'var(--muted)', fontSize: '15px', marginBottom: '1.5rem', lineHeight: '1.5', wordBreak: 'break-word', overflowWrap: 'anywhere' }}>{message}</div>
+                <div style={{ display: 'flex', justifyContent: 'center', gap: '0.65rem', flexWrap: hasThreeButtons ? 'wrap' : 'nowrap' }}>
                     {showCancel && (
-                        <button className="btn btn-secondary" onClick={onCancel} style={{ flex: 1, minWidth: '80px', justifyContent: 'center' }}>{cancelText}</button>
+                        <button className="btn btn-secondary" onClick={onCancel} style={{ flex: 1, justifyContent: 'center', whiteSpace: 'nowrap', padding: '0.6rem 1rem', fontSize: '0.9rem', fontWeight: 600 }}>{cancelText}</button>
                     )}
                     {showSave && (
-                        <button className="btn btn-primary" onClick={onSave} style={{ flex: 1, minWidth: '80px', justifyContent: 'center' }}>{saveText}</button>
+                        <button className="btn btn-primary" onClick={onSave} style={{ flex: 1, justifyContent: 'center', whiteSpace: 'nowrap', padding: '0.6rem 1rem', fontSize: '0.9rem', fontWeight: 600 }}>{saveText}</button>
                     )}
-                    <button className={`btn ${confirmStyle}`} onClick={onConfirm} style={{ flex: 1, minWidth: '80px', justifyContent: 'center' }}>{confirmText}</button>
+                    <button className={`btn ${confirmStyle}`} onClick={onConfirm} style={{ flex: 1, justifyContent: 'center', whiteSpace: 'nowrap', padding: '0.6rem 1rem', fontSize: '0.9rem', fontWeight: 600 }}>{confirmText}</button>
                 </div>
             </div>
         </div>

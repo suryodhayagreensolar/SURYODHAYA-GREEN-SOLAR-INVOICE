@@ -71,12 +71,12 @@ const ExportModal = ({ isOpen, onClose, allInvoices, filteredInvoices, selectedI
                 className="card"
                 style={{ width: '100%', maxWidth: '500px', padding: '0', overflow: 'hidden' }}
             >
-                <div style={{ padding: '1.5rem', borderBottom: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#f8fafc' }}>
+                <div style={{ padding: '1.5rem', borderBottom: '1px solid var(--line)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: 'var(--bg)' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                        <div style={{ backgroundColor: '#e0f2fe', color: '#0284c7', padding: '0.5rem', borderRadius: '8px' }}>
+                        <div style={{ backgroundColor: 'var(--primary-soft)', color: 'var(--primary)', padding: '0.5rem', borderRadius: '8px' }}>
                             <FileDown size={24} />
                         </div>
-                        <h2 style={{ margin: 0, fontSize: '1.25rem' }}>Export Invoices</h2>
+                        <h2 style={{ margin: 0, fontSize: '18px', color: 'var(--primary-deep)' }}>Export Invoices</h2>
                     </div>
                     <button onClick={onClose} className="btn-icon" disabled={isExporting}>
                         <X size={20} />
@@ -129,10 +129,10 @@ const ExportModal = ({ isOpen, onClose, allInvoices, filteredInvoices, selectedI
                             <div 
                                 onClick={() => !isExporting && setExportFormat('xlsx')}
                                 style={{ 
-                                    border: `2px solid ${exportFormat === 'xlsx' ? '#107c41' : 'var(--border-color)'}`,
-                                    backgroundColor: exportFormat === 'xlsx' ? '#f0fdf4' : 'transparent',
+                                    border: `2px solid ${exportFormat === 'xlsx' ? 'var(--primary)' : 'var(--line)'}`,
+                                    backgroundColor: exportFormat === 'xlsx' ? 'var(--primary-soft)' : 'transparent',
                                     padding: '1rem', 
-                                    borderRadius: '8px', 
+                                    borderRadius: '12px', 
                                     cursor: isExporting ? 'default' : 'pointer',
                                     display: 'flex', 
                                     alignItems: 'center', 
@@ -140,19 +140,19 @@ const ExportModal = ({ isOpen, onClose, allInvoices, filteredInvoices, selectedI
                                     transition: 'all 0.2s'
                                 }}
                             >
-                                <FileSpreadsheet size={24} color="#107c41" />
+                                <FileSpreadsheet size={24} color="var(--primary)" />
                                 <div>
-                                    <div style={{ fontWeight: 600, color: 'var(--text-main)' }}>Excel</div>
-                                    <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>.xlsx format</div>
+                                    <div style={{ fontWeight: 600, color: 'var(--ink)' }}>Excel</div>
+                                    <div style={{ fontSize: '13px', color: 'var(--muted)' }}>.xlsx format</div>
                                 </div>
                             </div>
                             <div 
-                                onClick={() => !isExporting && setExportFormat('csv')}
+                                onClick={() => !isExporting && setExportFormat('pdf')}
                                 style={{ 
-                                    border: `2px solid ${exportFormat === 'csv' ? 'var(--primary)' : 'var(--border-color)'}`,
-                                    backgroundColor: exportFormat === 'csv' ? '#eff6ff' : 'transparent',
+                                    border: `2px solid ${exportFormat === 'pdf' ? 'var(--primary)' : 'var(--line)'}`,
+                                    backgroundColor: exportFormat === 'pdf' ? 'var(--primary-soft)' : 'transparent',
                                     padding: '1rem', 
-                                    borderRadius: '8px', 
+                                    borderRadius: '12px', 
                                     cursor: isExporting ? 'default' : 'pointer',
                                     display: 'flex', 
                                     alignItems: 'center', 
@@ -162,31 +162,28 @@ const ExportModal = ({ isOpen, onClose, allInvoices, filteredInvoices, selectedI
                             >
                                 <FileText size={24} color="var(--primary)" />
                                 <div>
-                                    <div style={{ fontWeight: 600, color: 'var(--text-main)' }}>CSV</div>
-                                    <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Plain text</div>
+                                    <div style={{ fontWeight: 600, color: 'var(--ink)' }}>PDF</div>
+                                    <div style={{ fontSize: '13px', color: 'var(--muted)' }}>.pdf document</div>
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    <div style={{ backgroundColor: '#f8fafc', padding: '1rem', borderRadius: '8px', fontSize: '0.9rem', color: 'var(--text-muted)', display: 'flex', justifyContent: 'space-between' }}>
-                        <span>Total Invoices to Export: <strong>{invoiceCount}</strong></span>
-                        <span>Est. Size: <strong>{sizeDisplay}</strong></span>
+                    <div style={{ backgroundColor: 'var(--bg)', padding: '1rem', borderRadius: '12px', fontSize: '14px', color: 'var(--muted)', display: 'flex', justifyContent: 'space-between' }}>
+                        <span>Total Invoices to Export: <strong style={{ color: 'var(--ink)' }}>{invoiceCount}</strong></span>
+                        <span>Est. Size: <strong style={{ color: 'var(--ink)' }}>{sizeDisplay}</strong></span>
                     </div>
                 </div>
 
-                <div style={{ padding: '1.25rem 1.5rem', borderTop: '1px solid var(--border-color)', backgroundColor: '#f8fafc', display: 'flex', justifyContent: 'flex-end', gap: '1rem' }}>
+                <div style={{ padding: '1.25rem 1.5rem', borderTop: '1px solid var(--line)', backgroundColor: 'var(--bg)', display: 'flex', justifyContent: 'flex-end', gap: '1rem' }}>
                     <button onClick={onClose} className="btn btn-secondary" disabled={isExporting}>
                         Cancel
                     </button>
                     <button 
                         onClick={handleExport} 
-                        className="btn" 
+                        className="btn btn-primary" 
                         disabled={invoiceCount === 0 || isExporting || exportSuccess}
                         style={{ 
-                            backgroundColor: exportSuccess ? '#16a34a' : exportFormat === 'xlsx' ? '#107c41' : 'var(--primary)', 
-                            color: 'white',
-                            border: 'none',
                             minWidth: '140px',
                             justifyContent: 'center'
                         }}

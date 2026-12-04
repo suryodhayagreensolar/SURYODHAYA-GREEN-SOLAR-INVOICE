@@ -1,11 +1,20 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 
 <head>
+  <script>
+    (function () {
+      var saved = localStorage.getItem('sgs_theme');
+      document.documentElement.setAttribute('data-theme', saved === 'dark' ? 'dark' : 'light');
+    })();
+  </script>
   <meta charset="UTF-8" />
   <link rel="icon" type="image/png" href="/logo.png" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Suryodhaya Green Solar</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
 </head>
 
 <body>
@@ -13,9 +22,9 @@
     <div class="app-loader">
       <div class="app-spinner"></div>
       <h1
-        style="color: #1e293b; font-family: 'Inter', system-ui, sans-serif; font-weight: 600; font-size: 1.5rem; margin-bottom: 0.5rem; margin-top: 0;">
+        style="color: #14532d; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-weight: 700; font-size: 1.5rem; margin-bottom: 0.5rem; margin-top: 0;">
         Suryodhaya Green Solar</h1>
-      <p style="color: #64748b; font-family: 'Inter', system-ui, sans-serif; font-size: 1rem; margin-top: 0;">Loading
+      <p style="color: #5f6f64; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 1rem; margin-top: 0;">Loading
         application...</p>
     </div>
   </div>

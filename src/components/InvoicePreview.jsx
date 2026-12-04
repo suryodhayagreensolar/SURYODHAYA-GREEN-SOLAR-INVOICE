@@ -9,16 +9,14 @@ const formatInvoiceDate = (date) => {
 };
 
 const formatPmsgNo = (val) => {
-    if (!val) return 'NP-APSPD-XXXXXXXX';
-    if (val.startsWith('NP-APSPD-')) return val;
-    return `NP-APSPD-${val}`;
+    return val || '';
 };
 
 const InvoicePreview = forwardRef(({ data }, ref) => {
     const { subTotal, hsnSummary, totalGst, grandTotal } = calculateTotals(data.items);
 
     return (
-        <div ref={ref} className="invoice-preview-container" style={{ padding: '29mm 10mm 5mm 10mm', maxHeight: '296mm', overflow: 'hidden', boxSizing: 'border-box' }}>
+        <div ref={ref} className="invoice-preview-container" style={{ padding: '12mm 10mm 8mm 10mm', maxHeight: '296mm', overflow: 'hidden', boxSizing: 'border-box' }}>
             <div className="invoice-header" style={{ display: 'flex', flexDirection: 'column', padding: 0, position: 'relative' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', minHeight: '80px', padding: '4px' }}>
                     <img src="/logo.png" alt="Logo" style={{ position: 'absolute', left: '4px', top: '4px', height: '80px', width: 'auto' }} />

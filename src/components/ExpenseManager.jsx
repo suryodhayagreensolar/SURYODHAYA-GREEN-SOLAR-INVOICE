@@ -679,7 +679,7 @@ const ExpenseManager = () => {
                     </div>
                 ) : filteredExpenses.length === 0 ? (
                     <div style={{ padding: '4rem 2rem', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem' }}>
-                        <div style={{ width: '64px', height: '64px', borderRadius: '50%', backgroundColor: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)' }}>
+                        <div style={{ width: '64px', height: '64px', borderRadius: '50%', backgroundColor: 'var(--primary-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--primary)' }}>
                             <Wallet size={32} />
                         </div>
                         <h3 style={{ margin: 0, color: 'var(--text-main)', fontSize: '1.2rem' }}>No expenses found</h3>
@@ -915,9 +915,9 @@ const ExpenseManager = () => {
                                                 padding: '0.4rem 0.75rem',
                                                 fontSize: '0.85rem',
                                                 fontWeight: isCurrent ? 700 : 500,
-                                                backgroundColor: isCurrent ? '#059669' : 'white',
-                                                color: isCurrent ? 'white' : 'var(--text-main)',
-                                                border: isCurrent ? '1px solid #059669' : '1px solid var(--border-color)',
+                                                backgroundColor: isCurrent ? 'var(--primary)' : 'var(--surface)',
+                                                color: isCurrent ? 'var(--on-primary)' : 'var(--ink)',
+                                                border: isCurrent ? '1px solid var(--primary)' : '1px solid var(--line)',
                                                 borderRadius: '6px',
                                                 cursor: 'pointer',
                                                 minWidth: '34px',

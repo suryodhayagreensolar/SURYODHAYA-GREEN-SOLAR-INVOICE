@@ -5,8 +5,9 @@ import { Eye, RotateCcw, Trash2, X } from 'lucide-react';
 import { motion } from 'framer-motion';
 import InvoicePreview from './InvoicePreview';
 import AlertModal from './AlertModal';
+import NoResultsSolar from './NoResultsSolar';
 
-const RecycleBin = () => {
+const RecycleBin = ({ onBack }) => {
     const [invoices, setInvoices] = useState([]);
     const [searchTerm, setSearchTerm] = useState("");
     const [previewInvoiceModal, setPreviewInvoiceModal] = useState(null);
@@ -82,8 +83,38 @@ const RecycleBin = () => {
 
     return (
         <div className="history-container">
-            <div className="header-actions" style={{ flexWrap: 'wrap', gap: '1rem', marginBottom: '1.5rem' }}>
-                <h2>Recycle Bin</h2>
+            <div className="header-actions" style={{ flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1rem', marginTop: '0.25rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+                    {onBack && (
+                        <button
+                            onClick={(e) => {
+                                const btn = e.currentTarget;
+                                const r = btn.getBoundingClientRect();
+                                const size = Math.max(r.width, r.height) * 2;
+                                const dot = document.createElement('span');
+                                dot.className = 'ripple';
+                                dot.style.width = `${size}px`;
+                                dot.style.height = `${size}px`;
+                                dot.style.left = `${e.clientX - r.left - size / 2}px`;
+                                dot.style.top = `${e.clientY - r.top - size / 2}px`;
+                                btn.appendChild(dot);
+                                dot.addEventListener('animationend', () => dot.remove());
+                                if (navigator.vibrate) navigator.vibrate(10);
+                                setTimeout(() => onBack(), 180);
+                            }}
+                            className="back-btn"
+                            type="button"
+                            aria-label="Go back"
+                        >
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"
+                                strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <path d="M19 12H5M11 18l-6-6 6-6" />
+                            </svg>
+                            <span>Back</span>
+                        </button>
+                    )}
+                    <h2 style={{ margin: 0 }}>Recycle Bin</h2>
+                </div>
                 <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', flex: 1, justifyContent: 'flex-end' }}>
                     <div style={{ position: 'relative', minWidth: '250px' }}>
                         <input
@@ -107,9 +138,7 @@ const RecycleBin = () => {
                     <p>Your recycle bin is empty.</p>
                 </div>
             ) : filteredInvoices.length === 0 ? (
-                <div className="empty-state">
-                    <p>No results found for "{searchTerm}".</p>
-                </div>
+                <NoResultsSolar searchTerm={searchTerm} />
             ) : (
                 <div className="table-responsive card" style={{ padding: 0 }}>
                     <table className="history-table">
@@ -150,7 +179,7 @@ const RecycleBin = () => {
                                                 className="btn-icon"
                                                 title="Restore"
                                                 onClick={(e) => handleRestoreClick(invoice, e)}
-                                                style={{ color: '#10b981' }} // Emerald color
+                                                style={{ color: 'var(--primary)' }}
                                             >
                                                 <RotateCcw size={16} />
                                             </button>
@@ -223,8 +252,8 @@ const RecycleBin = () => {
                             style={{
                                 width: '60px',
                                 height: '60px',
-                                border: '4px solid rgba(16, 185, 129, 0.2)', // emerald-500
-                                borderTop: '4px solid #10b981',
+                                border: '4px solid var(--primary-soft)',
+                                borderTop: '4px solid var(--primary)',
                                 borderRadius: '50%'
                             }}
                         />
@@ -248,8 +277,8 @@ const RecycleBin = () => {
                             style={{
                                 width: '60px',
                                 height: '60px',
-                                border: '4px solid rgba(239, 68, 68, 0.2)', // red-500
-                                borderTop: '4px solid #ef4444',
+                                border: '4px solid var(--danger-soft)',
+                                borderTop: '4px solid var(--danger)',
                                 borderRadius: '50%'
                             }}
                         />

@@ -6,13 +6,15 @@ import { motion, AnimatePresence } from 'framer-motion';
 import InvoicePreview from './InvoicePreview';
 import AlertModal from './AlertModal';
 import ExportModal from './ExportModal';
+import CustomSelect from './CustomSelect';
+import NoResultsSolar from './NoResultsSolar';
 import { useReactToPrint } from 'react-to-print';
 import DatePicker from 'react-datepicker';
 import "react-datepicker/dist/react-datepicker.css";
 import { isSameDay, getMonth, getYear } from 'date-fns';
 import html2pdf from 'html2pdf.js';
 
-const InvoiceHistory = ({ onViewInvoice }) => {
+const InvoiceHistory = ({ onViewInvoice, onBack }) => {
     const [invoices, setInvoices] = useState([]);
     const [searchTerm, setSearchTerm] = useState("");
     const [selectedInvoice, setSelectedInvoice] = useState(null);
@@ -232,25 +234,47 @@ const InvoiceHistory = ({ onViewInvoice }) => {
 
     return (
         <div className="history-container" style={{ paddingBottom: '6rem' }}>
-            <div className="header-actions" style={{ flexWrap: 'wrap', gap: '1rem', marginBottom: '1.5rem' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+            <div className="header-actions" style={{ flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1rem', marginTop: '0.25rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+                    {onBack && (
+                        <button
+                            onClick={(e) => {
+                                const btn = e.currentTarget;
+                                const r = btn.getBoundingClientRect();
+                                const size = Math.max(r.width, r.height) * 2;
+                                const dot = document.createElement('span');
+                                dot.className = 'ripple';
+                                dot.style.width = `${size}px`;
+                                dot.style.height = `${size}px`;
+                                dot.style.left = `${e.clientX - r.left - size / 2}px`;
+                                dot.style.top = `${e.clientY - r.top - size / 2}px`;
+                                btn.appendChild(dot);
+                                dot.addEventListener('animationend', () => dot.remove());
+                                if (navigator.vibrate) navigator.vibrate(10);
+                                setTimeout(() => onBack(), 180);
+                            }}
+                            className="back-btn"
+                            type="button"
+                            aria-label="Go back"
+                        >
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"
+                                strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <path d="M19 12H5M11 18l-6-6 6-6" />
+                            </svg>
+                            <span>Back</span>
+                        </button>
+                    )}
                     <h2 style={{ margin: 0 }}>Invoice History</h2>
-                    <span style={{ backgroundColor: '#eff6ff', color: '#2563eb', padding: '0.25rem 0.75rem', borderRadius: '20px', fontSize: '0.85rem', fontWeight: 600, border: '1px solid #bfdbfe' }}>
+                    <span style={{ backgroundColor: 'var(--primary-soft)', color: 'var(--primary-deep)', padding: '0.25rem 0.75rem', borderRadius: '9999px', fontSize: '12.5px', fontWeight: 700, border: '1px solid var(--line)' }}>
                         {invoices.length} Total
                     </span>
                 </div>
                 <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', flex: 1, justifyContent: 'flex-end' }}>
                     <button 
                         onClick={exportToExcel} 
-                        className="btn" 
+                        className="btn btn-primary" 
                         style={{ 
-                            display: 'flex', 
-                            alignItems: 'center', 
-                            gap: '0.5rem', 
-                            height: '42px',
-                            backgroundColor: '#107c41',
-                            color: 'white',
-                            border: 'none'
+                            height: '42px'
                         }}
                     >
                         <FileDown size={18} /> Export to Excel
@@ -268,7 +292,7 @@ const InvoiceHistory = ({ onViewInvoice }) => {
             </div>
 
             {/* Advanced Filter Controls */}
-            <div className="card filters-card" style={{ marginBottom: '2rem', padding: '1.25rem' }}>
+            <div className="card filters-card" style={{ marginBottom: '1.15rem', padding: '1rem 1.25rem' }}>
                 <div style={{
                     display: 'grid',
                     gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
@@ -288,30 +312,26 @@ const InvoiceHistory = ({ onViewInvoice }) => {
 
                     <div className="input-group" style={{ marginBottom: 0 }}>
                         <label style={{ fontWeight: 600, color: 'var(--text-main)', marginBottom: '0.4rem' }}>Filter by Month</label>
-                        <select
+                        <CustomSelect
                             value={filterMonth}
-                            onChange={(e) => setFilterMonth(e.target.value)}
-                            style={{ height: '42px', backgroundColor: 'white' }}
-                        >
-                            <option value="">All Months</option>
-                            {months.map((name, index) => (
-                                <option key={name} value={index}>{name}</option>
-                            ))}
-                        </select>
+                            onChange={(val) => setFilterMonth(val)}
+                            options={[
+                                { value: '', label: 'All Months' },
+                                ...months.map((name, index) => ({ value: String(index), label: name }))
+                            ]}
+                        />
                     </div>
 
                     <div className="input-group" style={{ marginBottom: 0 }}>
                         <label style={{ fontWeight: 600, color: 'var(--text-main)', marginBottom: '0.4rem' }}>Filter by Year</label>
-                        <select
+                        <CustomSelect
                             value={filterYear}
-                            onChange={(e) => setFilterYear(e.target.value)}
-                            style={{ height: '42px', backgroundColor: 'white' }}
-                        >
-                            <option value="">All Years</option>
-                            {availableYears.map(y => (
-                                <option key={y} value={y}>{y}</option>
-                            ))}
-                        </select>
+                            onChange={(val) => setFilterYear(val)}
+                            options={[
+                                { value: '', label: 'All Years' },
+                                ...availableYears.map((y) => ({ value: String(y), label: String(y) }))
+                            ]}
+                        />
                     </div>
 
                     <div style={{ display: 'flex' }}>
@@ -337,9 +357,7 @@ const InvoiceHistory = ({ onViewInvoice }) => {
                     <p>No invoices found. Create a new invoice to see it here.</p>
                 </div>
             ) : filteredInvoices.length === 0 ? (
-                <div className="empty-state">
-                    <p>No results found for "{searchTerm}".</p>
-                </div>
+                <NoResultsSolar searchTerm={searchTerm} />
             ) : (
                 <>
                     <div className="table-responsive card" style={{ padding: 0 }}>
@@ -356,6 +374,7 @@ const InvoiceHistory = ({ onViewInvoice }) => {
                                 </th>
                                 <th>Invoice No</th>
                                 <th>Date</th>
+                                <th>Generated Date & Time</th>
                                 <th>Client Name</th>
                                 <th>Total Amount</th>
                                 <th>Actions</th>
@@ -363,7 +382,7 @@ const InvoiceHistory = ({ onViewInvoice }) => {
                         </thead>
                         <tbody>
                             {paginatedInvoices.map((invoice, index) => (
-                                <tr key={invoice.invoiceNo || index} style={{ backgroundColor: selectedInvoiceIds.has(invoice.invoiceNo) ? '#f0fdf4' : 'transparent' }}>
+                                <tr key={invoice.invoiceNo || index} style={{ backgroundColor: selectedInvoiceIds.has(invoice.invoiceNo) ? 'var(--primary-soft)' : 'transparent' }}>
                                     <td style={{ textAlign: 'center' }}>
                                         <input 
                                             type="checkbox" 
@@ -374,8 +393,13 @@ const InvoiceHistory = ({ onViewInvoice }) => {
                                     </td>
                                     <td className="font-medium text-primary">{invoice.invoiceNo}</td>
                                     <td>{format(new Date(invoice.date), 'dd MMM yyyy')}</td>
+                                    <td style={{ fontSize: '0.85rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+                                        {invoice.createdAt
+                                            ? format(new Date(invoice.createdAt), 'dd MMM yyyy, hh:mm a')
+                                            : (invoice.date ? format(new Date(invoice.date), 'dd MMM yyyy') : 'N/A')}
+                                    </td>
                                     <td>{invoice.buyer?.name || 'N/A'}</td>
-                                    <td className="font-bold">
+                                    <td className="font-bold tabular-nums">
                                         {/* Calculate total on the fly if needed, or assume it's saved. We'll recalculate here simply by summing items if total isn't saved */}
                                         {formatCurrency(
                                             invoice.items?.reduce((sum, item) => {
@@ -453,39 +477,68 @@ const InvoiceHistory = ({ onViewInvoice }) => {
                                     fontSize: '0.9rem', 
                                     opacity: currentPage === 1 ? 0.5 : 1,
                                     cursor: currentPage === 1 ? 'not-allowed' : 'pointer',
-                                    backgroundColor: 'white',
-                                    color: 'var(--text-main)',
-                                    border: '1px solid var(--border-color)',
+                                    backgroundColor: 'var(--surface)',
+                                    color: 'var(--ink)',
+                                    border: '1px solid var(--line)',
                                     minHeight: 'auto'
                                 }}
                             >
                                 Previous
                             </button>
                             
-                            {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
-                                <button
-                                    key={page}
-                                    onClick={() => setCurrentPage(page)}
-                                    style={{
-                                        padding: '0.4rem 0.8rem',
-                                        fontSize: '0.9rem',
-                                        fontWeight: currentPage === page ? 600 : 400,
-                                        backgroundColor: currentPage === page ? 'var(--primary)' : 'white',
-                                        color: currentPage === page ? 'white' : 'var(--text-main)',
-                                        border: currentPage === page ? '1px solid var(--primary)' : '1px solid var(--border-color)',
-                                        borderRadius: '6px',
-                                        cursor: 'pointer',
-                                        minWidth: '36px',
-                                        display: 'flex',
-                                        justifyContent: 'center',
-                                        alignItems: 'center',
-                                        minHeight: 'auto',
-                                        transition: 'all 0.2s'
-                                    }}
-                                >
-                                    {page}
-                                </button>
-                            ))}
+                            {(() => {
+                                const getVisiblePages = () => {
+                                    if (totalPages <= 7) {
+                                        return Array.from({ length: totalPages }, (_, i) => i + 1);
+                                    }
+                                    if (currentPage <= 4) {
+                                        return [1, 2, 3, 4, 5, '...', totalPages];
+                                    }
+                                    if (currentPage >= totalPages - 3) {
+                                        return [1, '...', totalPages - 4, totalPages - 3, totalPages - 2, totalPages - 1, totalPages];
+                                    }
+                                    return [1, '...', currentPage - 1, currentPage, currentPage + 1, '...', totalPages];
+                                };
+
+                                return getVisiblePages().map((page, idx) =>
+                                    page === '...' ? (
+                                        <span
+                                            key={`dots-${idx}`}
+                                            style={{
+                                                padding: '0.4rem 0.5rem',
+                                                color: 'var(--text-muted)',
+                                                fontSize: '0.9rem',
+                                                userSelect: 'none'
+                                            }}
+                                        >
+                                            ...
+                                        </span>
+                                    ) : (
+                                        <button
+                                            key={page}
+                                            onClick={() => setCurrentPage(page)}
+                                            style={{
+                                                padding: '0.4rem 0.8rem',
+                                                fontSize: '0.9rem',
+                                                fontWeight: currentPage === page ? 600 : 400,
+                                                backgroundColor: currentPage === page ? 'var(--primary)' : 'var(--surface)',
+                                                color: currentPage === page ? 'var(--on-primary)' : 'var(--ink)',
+                                                border: currentPage === page ? '1px solid var(--primary)' : '1px solid var(--line)',
+                                                borderRadius: '6px',
+                                                cursor: 'pointer',
+                                                minWidth: '36px',
+                                                display: 'flex',
+                                                justifyContent: 'center',
+                                                alignItems: 'center',
+                                                minHeight: 'auto',
+                                                transition: 'all 0.2s'
+                                            }}
+                                        >
+                                            {page}
+                                        </button>
+                                    )
+                                );
+                            })()}
 
                             <button 
                                 className="btn" 
@@ -496,9 +549,9 @@ const InvoiceHistory = ({ onViewInvoice }) => {
                                     fontSize: '0.9rem', 
                                     opacity: currentPage === totalPages ? 0.5 : 1,
                                     cursor: currentPage === totalPages ? 'not-allowed' : 'pointer',
-                                    backgroundColor: 'white',
-                                    color: 'var(--text-main)',
-                                    border: '1px solid var(--border-color)',
+                                    backgroundColor: 'var(--surface)',
+                                    color: 'var(--ink)',
+                                    border: '1px solid var(--line)',
                                     minHeight: 'auto'
                                 }}
                             >
@@ -585,33 +638,33 @@ const InvoiceHistory = ({ onViewInvoice }) => {
                             position: 'fixed',
                             bottom: '2rem',
                             left: '50%',
-                            backgroundColor: 'white',
+                            backgroundColor: 'var(--surface)',
                             padding: '0.75rem 1.5rem',
                             borderRadius: '50px',
-                            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
+                            boxShadow: '0 20px 25px -5px rgba(20, 35, 26, 0.2), 0 8px 10px -6px rgba(20, 35, 26, 0.15)',
                             display: 'flex',
                             alignItems: 'center',
                             gap: '1.5rem',
                             zIndex: 100,
-                            border: '1px solid var(--border-color)',
+                            border: '1px solid var(--line)',
                             minWidth: 'max-content'
                         }}
                     >
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', fontWeight: 600, color: 'var(--primary)' }}>
-                            <div style={{ backgroundColor: '#eff6ff', color: '#2563eb', borderRadius: '50%', width: '32px', height: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.95rem' }}>
+                            <div style={{ backgroundColor: 'var(--primary-soft)', color: 'var(--primary-deep)', borderRadius: '50%', width: '32px', height: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.95rem', fontWeight: 700 }}>
                                 {selectedInvoiceIds.size}
                             </div>
                             <span style={{ fontSize: '0.95rem' }}>Invoices Selected</span>
                         </div>
                         
-                        <div style={{ width: '1px', height: '24px', backgroundColor: 'var(--border-color)' }}></div>
+                        <div style={{ width: '1px', height: '24px', backgroundColor: 'var(--line)' }}></div>
                         
                         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
                             {isCurrentPageSelected && selectedInvoiceIds.size < filteredInvoices.length && (
                                 <button 
                                     onClick={handleSelectAllFiltered}
-                                    style={{ background: 'transparent', border: 'none', color: '#107c41', cursor: 'pointer', fontWeight: 600, fontSize: '0.9rem', padding: '0.5rem 1rem', borderRadius: '20px', transition: 'background-color 0.2s', textDecoration: 'underline' }}
-                                    onMouseOver={(e) => e.target.style.backgroundColor = '#f0fdf4'}
+                                    style={{ background: 'transparent', border: 'none', color: 'var(--primary)', cursor: 'pointer', fontWeight: 600, fontSize: '0.9rem', padding: '0.5rem 1rem', borderRadius: '20px', transition: 'background-color 0.2s', textDecoration: 'underline' }}
+                                    onMouseOver={(e) => e.target.style.backgroundColor = 'var(--primary-soft)'}
                                     onMouseOut={(e) => e.target.style.backgroundColor = 'transparent'}
                                 >
                                     Select all {filteredInvoices.length}
@@ -620,29 +673,29 @@ const InvoiceHistory = ({ onViewInvoice }) => {
                             <button 
                                 onClick={triggerBulkPrint}
                                 disabled={isBulkPrinting}
-                                style={{ background: 'transparent', border: '1px solid var(--border-color)', color: 'var(--text-main)', cursor: 'pointer', fontWeight: 500, fontSize: '0.9rem', padding: '0.4rem 0.8rem', borderRadius: '20px', display: 'flex', alignItems: 'center', gap: '0.4rem' }}
+                                style={{ background: 'transparent', border: '1px solid var(--line)', color: 'var(--ink)', cursor: 'pointer', fontWeight: 600, fontSize: '0.9rem', padding: '0.4rem 0.8rem', borderRadius: '20px', display: 'flex', alignItems: 'center', gap: '0.4rem' }}
                             >
                                 {isBulkPrinting ? <Loader2 size={16} className="spin" /> : <Printer size={16} />} Print
                             </button>
                             <button 
                                 onClick={triggerBulkDelete}
                                 disabled={isBulkDeleting}
-                                style={{ background: 'transparent', border: '1px solid #fecaca', color: '#ef4444', cursor: 'pointer', fontWeight: 500, fontSize: '0.9rem', padding: '0.4rem 0.8rem', borderRadius: '20px', display: 'flex', alignItems: 'center', gap: '0.4rem' }}
+                                style={{ background: 'transparent', border: '1px solid var(--danger)', color: 'var(--danger)', cursor: 'pointer', fontWeight: 600, fontSize: '0.9rem', padding: '0.4rem 0.8rem', borderRadius: '20px', display: 'flex', alignItems: 'center', gap: '0.4rem' }}
                             >
                                 {isBulkDeleting ? <Loader2 size={16} className="spin" /> : <Trash2 size={16} />} Delete
                             </button>
                             <button 
                                 onClick={() => setSelectedInvoiceIds(new Set())}
-                                style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontWeight: 500, fontSize: '0.9rem', padding: '0.5rem 1rem', borderRadius: '20px', transition: 'background-color 0.2s' }}
-                                onMouseOver={(e) => e.target.style.backgroundColor = '#f1f5f9'}
+                                style={{ background: 'transparent', border: 'none', color: 'var(--muted)', cursor: 'pointer', fontWeight: 600, fontSize: '0.9rem', padding: '0.5rem 1rem', borderRadius: '20px', transition: 'background-color 0.2s' }}
+                                onMouseOver={(e) => e.target.style.backgroundColor = 'var(--primary-soft)'}
                                 onMouseOut={(e) => e.target.style.backgroundColor = 'transparent'}
                             >
                                 Clear
                             </button>
                             <button 
                                 onClick={exportToExcel}
-                                className="btn"
-                                style={{ backgroundColor: '#107c41', color: 'white', border: 'none', borderRadius: '20px', padding: '0.4rem 1rem', display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.9rem' }}
+                                className="btn btn-primary"
+                                style={{ borderRadius: '20px', padding: '0.4rem 1rem', display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.9rem' }}
                             >
                                 <FileDown size={16} /> Export Selected
                             </button>

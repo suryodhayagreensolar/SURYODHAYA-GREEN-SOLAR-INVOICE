@@ -7,6 +7,7 @@ import Dashboard from './components/Dashboard';
 import InvoiceHistory from './components/InvoiceHistory';
 import RecycleBin from './components/RecycleBin';
 import ExpenseManager from './components/ExpenseManager';
+import CompletionReport from './components/CompletionReport';
 import AlertModal from './components/AlertModal';
 import { motion, AnimatePresence } from 'framer-motion';
 import html2pdf from 'html2pdf.js';
@@ -27,7 +28,7 @@ Central tax dt:31/12/2018/
 HSN/SAC" 00998736 GST Calculation@ 70% on taxable value @ 12% and 30% on taxable value @ 18%`,
   buyer: {
     pmsgNo: "",
-    name: "Mr/Mrs ",
+    name: "",
     address: "#6-61,S KOTHAPALLI -515601\nSRI SATYA SAI (DIST)ANDHRA PRADESH.",
     state: "ANDHRA PRADESH",
     stateCode: "37",
@@ -35,7 +36,7 @@ HSN/SAC" 00998736 GST Calculation@ 70% on taxable value @ 12% and 30% on taxable
   },
   consignee: {
     pmsgNo: "",
-    name: "Mr/Mrs ",
+    name: "",
     address: "#6-61,S KOTHAPALLI -515601\nSRI SATYA SAI (DIST)ANDHRA PRADESH.",
     state: "ANDHRA PRADESH",
     stateCode: "37",
@@ -413,21 +414,23 @@ function App() {
 
       <div className="app-container">
         {/* Keeping Header global or it can be moved into Dashboard, but simple to keep here */}
-        <Dashboard activeTab={activeTab} setActiveTab={setActiveTab} onCreateNewInvoice={handleCreateNewInvoice} onBackToDashboard={handleBackToDashboard}>
-          {activeTab === 'create' ? (
-            <div style={{ maxWidth: '1600px', margin: '0 auto', padding: '1rem' }}>
-              <div className="header-actions" style={{ marginBottom: '1rem', display: 'flex', justifyContent: 'flex-end', gap: '1rem' }}>
+        <Dashboard
+          activeTab={activeTab}
+          setActiveTab={setActiveTab}
+          onCreateNewInvoice={handleCreateNewInvoice}
+          onBackToDashboard={handleBackToDashboard}
+          topActions={
+            activeTab === 'create' ? (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
                 <button
-                  className="btn"
-                  style={{ background: 'var(--bg-card)', border: '1px solid var(--border-color)' }}
+                  className="btn btn-secondary"
                   onClick={handleSaveOnly}
                   disabled={isSaving || isPrinting}
                 >
                   <><Save size={20} /> Save Draft</>
                 </button>
                 <button
-                  className="btn"
-                  style={{ background: 'var(--bg-card)', border: '1px solid var(--border-color)', color: 'var(--primary)' }}
+                  className="btn btn-secondary"
                   onClick={handleDirectDownload}
                   disabled={isSaving || isPrinting || isDownloading}
                 >
@@ -449,7 +452,33 @@ function App() {
                   )}
                 </button>
               </div>
-
+            ) : activeTab === 'template' ? (
+              <button
+                className="btn btn-primary"
+                onClick={async () => {
+                  setIsSaving(true);
+                  const success = await saveTemplateData(templateData);
+                  setIsSaving(false);
+                  if (success) {
+                    setIsDirty(false);
+                    showAlert('Success', "Template saved successfully!", 'success');
+                  } else {
+                    showAlert('Error', "Error saving template.", 'error');
+                  }
+                }}
+                disabled={isSaving}
+              >
+                {isSaving ? (
+                  <><Loader2 size={20} className="animate-spin" /> Saving...</>
+                ) : (
+                  <><Save size={20} /> Save Template</>
+                )}
+              </button>
+            ) : null
+          }
+        >
+          {activeTab === 'create' ? (
+            <div style={{ maxWidth: '1600px', margin: '0 auto', padding: '0' }}>
               <div className="create-invoice-layout">
                 <motion.div
                   initial={{ opacity: 0, x: -20 }}
@@ -471,32 +500,7 @@ function App() {
               </div>
             </div>
           ) : activeTab === 'template' ? (
-            <div style={{ maxWidth: '1600px', margin: '0 auto', padding: '1rem' }}>
-              <div className="header-actions" style={{ marginBottom: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <h2 style={{ margin: 0, color: 'var(--text-main)' }}>Edit Default Invoice Template</h2>
-                <button
-                  className="btn btn-primary"
-                  onClick={async () => {
-                    setIsSaving(true);
-                    const success = await saveTemplateData(templateData);
-                    setIsSaving(false);
-                    if (success) {
-                      setIsDirty(false);
-                      showAlert('Success', "Template saved successfully!", 'success');
-                    } else {
-                      showAlert('Error', "Error saving template.", 'error');
-                    }
-                  }}
-                  disabled={isSaving}
-                >
-                  {isSaving ? (
-                    <><Loader2 size={20} className="animate-spin" /> Saving...</>
-                  ) : (
-                    <><Save size={20} /> Save Template</>
-                  )}
-                </button>
-              </div>
-
+            <div style={{ maxWidth: '1600px', margin: '0 auto', padding: '0' }}>
               <div className="create-invoice-layout">
                 <motion.div
                   initial={{ opacity: 0, x: -20 }}
@@ -518,11 +522,13 @@ function App() {
               </div>
             </div>
           ) : activeTab === 'recyclebin' ? (
-            <RecycleBin />
+            <RecycleBin onBack={handleBackToDashboard} />
           ) : activeTab === 'expenses' ? (
             <ExpenseManager />
+          ) : activeTab === 'completion' ? (
+            <CompletionReport />
           ) : (
-            <InvoiceHistory onViewInvoice={handleViewFromHistory} />
+            <InvoiceHistory onViewInvoice={handleViewFromHistory} onBack={handleBackToDashboard} />
           )}
         </Dashboard>
 
@@ -585,8 +591,8 @@ function App() {
                 style={{
                   width: '60px',
                   height: '60px',
-                  border: '4px solid rgba(34, 197, 94, 0.2)',
-                  borderTop: '4px solid #22c55e',
+                  border: '4px solid var(--primary-soft)',
+                  borderTop: '4px solid var(--primary)',
                   borderRadius: '50%'
                 }}
               />
@@ -610,8 +616,8 @@ function App() {
                 style={{
                   width: '60px',
                   height: '60px',
-                  border: '4px solid rgba(59, 130, 246, 0.2)',
-                  borderTop: '4px solid #3b82f6',
+                  border: '4px solid var(--primary-soft)',
+                  borderTop: '4px solid var(--primary)',
                   borderRadius: '50%'
                 }}
               />
