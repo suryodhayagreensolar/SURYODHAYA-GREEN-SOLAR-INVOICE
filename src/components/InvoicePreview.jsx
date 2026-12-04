@@ -1,6 +1,7 @@
 import React, { forwardRef } from 'react';
 import { calculateTotals, formatCurrency, numberToWords } from '../utils/helpers';
 import { format } from 'date-fns';
+import signatureImg from '../assets/signature.png';
 
 const formatInvoiceDate = (date) => {
     if (!date) return '';
@@ -222,8 +223,21 @@ const InvoicePreview = forwardRef(({ data }, ref) => {
                         </td>
                         <td style={{ width: '50%', verticalAlign: 'top', padding: '8px', textAlign: 'right' }}>
                             <div style={{ borderBottom: '1px solid #000', margin: ' -8px -4px 0 -4px', padding: '2px', textAlign: 'center' }}>GSTIN: {data.gstin}</div>
-                            <div style={{ marginTop: '10px', fontWeight: 'bold', textAlign: 'center' }}>For SURYODHAYA GREEN SOLAR</div>
-                            <div style={{ marginTop: '40px', textAlign: 'center', paddingBottom: '5px' }}>
+                            <div style={{ marginTop: '8px', fontWeight: 'bold', textAlign: 'center' }}>For SURYODHAYA GREEN SOLAR</div>
+                            <div style={{ textAlign: 'center', margin: '4px 0' }}>
+                                <img
+                                    src={signatureImg}
+                                    alt="Seal and Authorized Signature"
+                                    style={{
+                                        height: '60px',
+                                        width: 'auto',
+                                        maxWidth: '100%',
+                                        margin: '0 auto',
+                                        display: 'block'
+                                    }}
+                                />
+                            </div>
+                            <div style={{ textAlign: 'center', paddingBottom: '5px' }}>
                                 <div style={{ fontWeight: 'bold' }}>Authorized Signature</div>
                             </div>
                         </td>
