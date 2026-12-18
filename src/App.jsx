@@ -8,6 +8,9 @@ import InvoiceHistory from './components/InvoiceHistory';
 import RecycleBin from './components/RecycleBin';
 import ExpenseManager from './components/ExpenseManager';
 import CompletionReport from './components/CompletionReport';
+import CompletionReportHistory from './components/CompletionReportHistory';
+import Quotation from './components/Quotation';
+import QuotationHistory from './components/QuotationHistory';
 import AlertModal from './components/AlertModal';
 import DownloadProgressModal from './components/DownloadProgressModal';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -105,8 +108,12 @@ function App() {
   const [downloadModal, setDownloadModal] = useState({ isOpen: false, status: 'downloading', fileName: '' });
   const [isDirty, setIsDirty] = useState(false);
   const [isInitialLoading, setIsInitialLoading] = useState(true);
+  const [selectedCompletionReport, setSelectedCompletionReport] = useState(null);
+  const [selectedQuotation, setSelectedQuotation] = useState(null);
 
   const componentRef = useRef();
+  const completionSaveRef = useRef(null);
+  const quotationSaveRef = useRef(null);
 
   useEffect(() => {
     const fetchInitials = async () => {
@@ -304,7 +311,7 @@ function App() {
   };
 
   const handleBackToDashboard = () => {
-    if ((activeTab === 'create' || activeTab === 'template') && isDirty) {
+    if ((activeTab === 'create' || activeTab === 'template' || activeTab === 'completion' || activeTab === 'quotation') && isDirty) {
       showAlert(
         'Unsaved Changes',
         'You have unsaved changes. Would you like to save before exiting?',
@@ -322,7 +329,19 @@ function App() {
           showSave: true,
           saveText: 'Save & Exit',
           onSave: async () => {
-            if (activeTab === 'template') {
+            if (activeTab === 'completion') {
+              const success = await completionSaveRef.current?.();
+              if (success) {
+                setIsDirty(false);
+                setActiveTab('home');
+              }
+            } else if (activeTab === 'quotation') {
+              const success = await quotationSaveRef.current?.();
+              if (success) {
+                setIsDirty(false);
+                setActiveTab('home');
+              }
+            } else if (activeTab === 'template') {
               const success = await saveTemplateData(templateData);
               if (success) {
                 setIsDirty(false);
@@ -539,7 +558,41 @@ function App() {
           ) : activeTab === 'expenses' ? (
             <ExpenseManager />
           ) : activeTab === 'completion' ? (
-            <CompletionReport />
+            <CompletionReport
+              initialReport={selectedCompletionReport}
+              onOpenHistory={() => setActiveTab('completion-history')}
+              onDirtyChange={setIsDirty}
+              saveRef={completionSaveRef}
+            />
+          ) : activeTab === 'quotation' ? (
+            <Quotation
+              initialQuotation={selectedQuotation}
+              onDirtyChange={setIsDirty}
+              saveRef={quotationSaveRef}
+            />
+          ) : activeTab === 'quotation-history' ? (
+            <QuotationHistory
+              onEditQuotation={(qt) => {
+                setSelectedQuotation(qt);
+                setActiveTab('quotation');
+              }}
+              onNewQuotation={() => {
+                setSelectedQuotation(null);
+                setActiveTab('quotation');
+              }}
+            />
+          ) : activeTab === 'completion-history' ? (
+            <CompletionReportHistory
+              onEditReport={(rep) => {
+                setSelectedCompletionReport(rep);
+                setActiveTab('completion');
+              }}
+              onNewReport={() => {
+                setSelectedCompletionReport(null);
+                setActiveTab('completion');
+              }}
+              onBack={() => setActiveTab('completion')}
+            />
           ) : (
             <InvoiceHistory onViewInvoice={handleViewFromHistory} onBack={handleBackToDashboard} />
           )}

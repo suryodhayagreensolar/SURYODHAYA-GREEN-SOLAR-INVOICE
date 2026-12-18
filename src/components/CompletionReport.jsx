@@ -1,8 +1,10 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useReactToPrint } from 'react-to-print';
 import html2pdf from 'html2pdf.js';
-import { FileDown, Printer, Plus, Trash2, FileCheck, Loader2 } from 'lucide-react';
+import { FileDown, Printer, Plus, Trash2, FileCheck, Loader2, Save, History } from 'lucide-react';
 import AlertModal from './AlertModal';
+import DownloadProgressModal from './DownloadProgressModal';
+import { saveCompletionReport } from '../utils/helpers';
 
 const defaultReport = {
     division: '',
@@ -16,9 +18,57 @@ const defaultReport = {
     serialNumbers: ['', '', '', '', '', '']
 };
 
-const CompletionReport = () => {
-    const [report, setReport] = useState(defaultReport);
+const CompletionReport = ({ initialReport = null, onOpenHistory, previewOnly = false, onDirtyChange, saveRef }) => {
+    const [report, setReport] = useState(initialReport || defaultReport);
+    const [isSaving, setIsSaving] = useState(false);
+    const [saveSuccess, setSaveSuccess] = useState(false);
+    const [saveModal, setSaveModal] = useState({ isOpen: false, status: 'downloading' });
     const [isDownloading, setIsDownloading] = useState(false);
+
+    useEffect(() => {
+        if (initialReport) {
+            setReport(initialReport);
+            onDirtyChange?.(false);
+        }
+    }, [initialReport, onDirtyChange]);
+
+    useEffect(() => {
+        if (saveRef) {
+            saveRef.current = async () => {
+                const res = await saveCompletionReport(report);
+                if (res.success) {
+                    setReport(prev => ({ ...prev, id: res.id }));
+                    onDirtyChange?.(false);
+                    return true;
+                }
+                return false;
+            };
+        }
+    }, [saveRef, report, onDirtyChange]);
+
+    const handleSaveReport = async () => {
+        if (!isReportValid()) {
+            setShowValidation(true);
+            return;
+        }
+        setShowValidation(false);
+        setIsSaving(true);
+        setSaveModal({ isOpen: true, status: 'downloading' });
+        const res = await saveCompletionReport(report);
+        setIsSaving(false);
+        if (res.success) {
+            setReport(prev => ({ ...prev, id: res.id }));
+            onDirtyChange?.(false);
+            setSaveSuccess(true);
+            setSaveModal({ isOpen: true, status: 'success' });
+            setTimeout(() => {
+                setSaveSuccess(false);
+                setSaveModal(prev => ({ ...prev, isOpen: false }));
+            }, 1400);
+        } else {
+            setSaveModal(prev => ({ ...prev, isOpen: false }));
+        }
+    };
     const [isPrinting, setIsPrinting] = useState(false);
     const [showValidation, setShowValidation] = useState(false);
     const [deleteConfirm, setDeleteConfirm] = useState({ isOpen: false, index: null });
@@ -43,13 +93,15 @@ const CompletionReport = () => {
     };
 
     const handleChange = (field, value) => {
-        setReport((prev) => ({ ...prev, [field]: value }));
+        setReport((prev) => ({ ...prev, [field]: typeof value === 'string' ? value.toUpperCase() : value }));
+        onDirtyChange?.(true);
     };
 
     const handleSerialChange = (index, value) => {
         const updated = [...report.serialNumbers];
         updated[index] = value;
         setReport((prev) => ({ ...prev, serialNumbers: updated }));
+        onDirtyChange?.(true);
     };
 
     const addSerial = () => {
@@ -110,6 +162,10 @@ const CompletionReport = () => {
             pagebreak: { mode: ['css', 'legacy'] }
         };
         try {
+            const res = await saveCompletionReport(report);
+            if (res.success && !report.id) {
+                setReport(prev => ({ ...prev, id: res.id }));
+            }
             await html2pdf().from(printRef.current).set(opt).save();
         } finally {
             setIsDownloading(false);
@@ -122,47 +178,68 @@ const CompletionReport = () => {
 
     return (
         <div style={{ maxWidth: '1600px', margin: '0 auto', padding: '0' }}>
-            <div className="no-print" style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginBottom: '0.75rem', flexWrap: 'wrap' }}>
-                <button
-                    className="btn btn-secondary"
-                    onClick={handleDirectDownload}
-                    disabled={isDownloading || isPrinting}
-                >
-                    {isDownloading ? (
-                        <><Loader2 size={18} className="animate-spin" /> Downloading...</>
-                    ) : (
-                        <><FileDown size={18} /> Download PDF</>
-                    )}
-                </button>
-                <button
-                    className="btn btn-primary hide-on-mobile"
-                    onClick={() => {
-                        if (!isReportValid()) {
-                            setShowValidation(true);
-                            return;
-                        }
-                        setShowValidation(false);
-                        setIsPrinting(true);
-                        handlePrint();
-                    }}
-                    disabled={isDownloading || isPrinting}
-                >
-                    {isPrinting ? (
-                        <><Loader2 size={18} className="animate-spin" /> Printing...</>
-                    ) : (
-                        <><Printer size={18} /> Print (PDF)</>
-                    )}
-                </button>
-            </div>
+            {!previewOnly && (
+                <>
+                    <div className="no-print" style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: '0.6rem', marginTop: '-2.85rem', marginBottom: '0.75rem', flexWrap: 'wrap' }}>
+                        <button
+                            className="btn btn-secondary"
+                            onClick={handleSaveReport}
+                            disabled={isSaving || isDownloading || isPrinting}
+                            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', padding: '0.55rem 1rem', fontSize: '0.9rem', fontWeight: 600 }}
+                        >
+                            {isSaving ? (
+                                <><Loader2 size={16} className="animate-spin" style={{ animation: 'spin 1s linear infinite' }} /> Saving...</>
+                            ) : saveSuccess ? (
+                                <><FileCheck size={16} /> Saved!</>
+                            ) : (
+                                <><Save size={16} /> Save Report</>
+                            )}
+                        </button>
+                        <button
+                            className="btn btn-secondary"
+                            onClick={handleDirectDownload}
+                            disabled={isDownloading || isPrinting}
+                            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', padding: '0.55rem 1rem', fontSize: '0.9rem', fontWeight: 600 }}
+                        >
+                            {isDownloading ? (
+                                <><Loader2 size={16} className="animate-spin" /> Downloading...</>
+                            ) : (
+                                <><FileDown size={16} /> Download PDF</>
+                            )}
+                        </button>
+                        <button
+                            className="btn btn-primary hide-on-mobile"
+                            onClick={() => {
+                                if (!isReportValid()) {
+                                    setShowValidation(true);
+                                    return;
+                                }
+                                setShowValidation(false);
+                                setIsPrinting(true);
+                                handlePrint();
+                            }}
+                            disabled={isDownloading || isPrinting}
+                            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', padding: '0.55rem 1.1rem', fontSize: '0.9rem', fontWeight: 600 }}
+                        >
+                            {isPrinting ? (
+                                <><Loader2 size={16} className="animate-spin" /> Printing...</>
+                            ) : (
+                                <><Printer size={16} /> Print (PDF)</>
+                            )}
+                        </button>
+                    </div>
+                </>
+            )}
 
-            {showValidation && !isReportValid() && (
+            {!previewOnly && showValidation && !isReportValid() && (
                 <div className="no-print" style={{ marginBottom: '0.75rem', padding: '0.65rem 1rem', borderRadius: '12px', background: 'var(--danger-soft)', color: 'var(--danger)', border: '1px solid var(--danger)', fontSize: '14px', fontWeight: 600 }}>
                     Please fill in all required fields and module serial numbers before downloading or printing.
                 </div>
             )}
 
-            <div className="create-invoice-layout">
+            <div className={previewOnly ? '' : 'create-invoice-layout'}>
                 {/* Editable Form */}
+                {!previewOnly && (
                 <div className="card no-print form-panel">
                     <div className="invoice-form">
                         <div className="form-section">
@@ -297,9 +374,10 @@ const CompletionReport = () => {
                         </div>
                     </div>
                 </div>
+                )}
 
                 {/* Live A4 Preview (2 Plain Pages for Pre-printed Letterhead) */}
-                <div className="preview-panel">
+                <div className={previewOnly ? '' : 'preview-panel'}>
                     <div className="preview-scale-wrapper" style={{ height: 'auto' }}>
                         <div ref={printRef}>
                             {/* Page 1: Letter */}
@@ -309,7 +387,7 @@ const CompletionReport = () => {
                                     padding: '95mm 18mm 18mm 18mm',
                                     height: '296mm',
                                     boxSizing: 'border-box',
-                                    fontFamily: 'Arial, Helvetica, sans-serif',
+                                    fontFamily: "'Nunito', 'Lexend', 'Rubik', sans-serif",
                                     fontSize: '15px',
                                     lineHeight: '1.5',
                                     color: '#000',
@@ -338,10 +416,10 @@ const CompletionReport = () => {
                                         Hence you are requested to connect the system to grid dually supply the Bi-Directional meter to the beneficiary,
                                     </p>
 
-                                    <div style={{ marginTop: '24px', marginBottom: '28px' }}>Thanking you Sir,</div>
+                                    <div style={{ marginTop: '24px', marginBottom: '28px', textAlign: 'center' }}>Thanking you Sir,</div>
                                 </div>
 
-                                <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '20px' }}>
+                                <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '56px' }}>
                                     <div style={{ textAlign: 'center', minWidth: '240px', lineHeight: '1.35' }}>
                                         <div>With Regards,</div>
                                         <div>For Suryodhaya Green solar</div>
@@ -359,7 +437,7 @@ const CompletionReport = () => {
                                     padding: '95mm 18mm 18mm 18mm',
                                     height: '296mm',
                                     boxSizing: 'border-box',
-                                    fontFamily: 'Arial, Helvetica, sans-serif',
+                                    fontFamily: "'Nunito', 'Lexend', 'Rubik', sans-serif",
                                     fontSize: '14px',
                                     lineHeight: '1.5',
                                     color: '#000',
@@ -369,34 +447,34 @@ const CompletionReport = () => {
                                     justifyContent: 'space-between'
                                 }}
                             >
-                                <table className="invoice-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13.5px' }}>
+                                <table className="invoice-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13.5px', border: '1px solid #000' }}>
                                     <tbody>
                                         <tr>
-                                            <td colSpan="4" style={{ padding: '10px 12px' }}>
+                                            <td colSpan="4" style={{ padding: '10px 12px', border: '1px solid #000' }}>
                                                 NAME : <strong>{report.beneficiaryName}</strong>
                                             </td>
                                         </tr>
                                         <tr>
-                                            <td colSpan="4" style={{ padding: '10px 12px' }}>
+                                            <td colSpan="4" style={{ padding: '10px 12px', border: '1px solid #000' }}>
                                                 System Capacity – <strong>{report.systemCapacity}</strong> &nbsp;&nbsp;&nbsp; SERVICE NO - <strong>{report.serviceNo}</strong>
                                             </td>
                                         </tr>
                                         <tr>
-                                            <td colSpan="4" style={{ padding: '10px 12px' }}>
+                                            <td colSpan="4" style={{ padding: '10px 12px', border: '1px solid #000' }}>
                                                 Inverter - <strong>{report.inverterBrand}</strong> &nbsp;&nbsp;&nbsp; S.NO - <strong>{report.inverterSerialNo}</strong>
                                             </td>
                                         </tr>
                                         <tr>
-                                            <td colSpan="4" style={{ padding: '10px 12px' }}>
+                                            <td colSpan="4" style={{ padding: '10px 12px', border: '1px solid #000' }}>
                                                 Module Capacity – <strong>{report.moduleCapacity}</strong>
                                             </td>
                                         </tr>
                                         {Array.from({ length: Math.max(leftSerials.length, 3) }).map((_, i) => (
                                             <tr key={i}>
-                                                <td style={{ width: '40px', textAlign: 'center', padding: '9px 8px' }}>{leftSerials[i] !== undefined ? `${i + 1}.` : ''}</td>
-                                                <td style={{ width: '42%', padding: '9px 12px', fontWeight: 'bold' }}>{leftSerials[i] || ''}</td>
-                                                <td style={{ width: '40px', textAlign: 'center', padding: '9px 8px' }}>{rightSerials[i] !== undefined ? `${half + i + 1}.` : ''}</td>
-                                                <td style={{ width: '42%', padding: '9px 12px', fontWeight: 'bold' }}>{rightSerials[i] || ''}</td>
+                                                <td style={{ width: '40px', textAlign: 'center', padding: '9px 8px', border: '1px solid #000' }}>{leftSerials[i] !== undefined ? `${i + 1}.` : ''}</td>
+                                                <td style={{ width: '42%', padding: '9px 12px', fontWeight: 'bold', border: '1px solid #000' }}>{leftSerials[i] || ''}</td>
+                                                <td style={{ width: '40px', textAlign: 'center', padding: '9px 8px', border: '1px solid #000' }}>{rightSerials[i] !== undefined ? `${half + i + 1}.` : ''}</td>
+                                                <td style={{ width: '42%', padding: '9px 12px', fontWeight: 'bold', border: '1px solid #000' }}>{rightSerials[i] || ''}</td>
                                             </tr>
                                         ))}
                                     </tbody>
@@ -417,6 +495,15 @@ const CompletionReport = () => {
                 </div>
             </div>
 
+            <DownloadProgressModal
+                isOpen={saveModal.isOpen}
+                status={saveModal.status}
+                loadingTitle="Saving..."
+                loadingSubtitle="Saving completion report..."
+                successTitle="Saved!"
+                successSubtitle="Completion report saved successfully."
+            />
+
             <AlertModal
                 isOpen={deleteConfirm.isOpen}
                 title="Delete Module Serial"
@@ -428,6 +515,15 @@ const CompletionReport = () => {
                 showCancel={true}
                 cancelText="Cancel"
                 onCancel={() => setDeleteConfirm({ isOpen: false, index: null })}
+            />
+
+            <DownloadProgressModal
+                isOpen={saveModal.isOpen}
+                status={saveModal.status}
+                loadingTitle="Saving..."
+                loadingSubtitle="Saving completion report..."
+                successTitle="Saved!"
+                successSubtitle="Completion report saved successfully."
             />
 
             <AlertModal

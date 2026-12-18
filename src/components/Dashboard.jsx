@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { PlusCircle, History, FileText, Trash2, Wallet, Home, Menu, X, Sun, Moon, FileCheck } from 'lucide-react';
+import { PlusCircle, History, FileText, Trash2, Wallet, Home, Menu, X, Sun, Moon, FileCheck, Zap, Leaf, BatteryCharging, Sparkles } from 'lucide-react';
 import './Sidebar.css';
+import AnimatedSolarLogo from './AnimatedSolarLogo';
 
 const Dashboard = ({ activeTab, setActiveTab, onCreateNewInvoice, onBackToDashboard, topActions, children }) => {
     const [isSidebarOpen, setIsSidebarOpen] = useState(activeTab === 'home');
@@ -52,8 +53,21 @@ const Dashboard = ({ activeTab, setActiveTab, onCreateNewInvoice, onBackToDashbo
             title: 'Billing',
             items: [
                 { id: 'create', label: 'Create Invoice', icon: PlusCircle, onClick: handleCreateClick },
-                { id: 'history', label: 'Invoice History', icon: History, onClick: () => handleNavClick('history') },
-                { id: 'completion', label: 'Completion Report', icon: FileCheck, onClick: () => handleNavClick('completion') }
+                { id: 'history', label: 'Invoice History', icon: History, onClick: () => handleNavClick('history') }
+            ]
+        },
+        {
+            title: 'Reports',
+            items: [
+                { id: 'completion', label: 'Completion Report', icon: FileCheck, onClick: () => handleNavClick('completion') },
+                { id: 'completion-history', label: 'Completion History', icon: History, onClick: () => handleNavClick('completion-history') }
+            ]
+        },
+        {
+            title: 'Quotations',
+            items: [
+                { id: 'quotation', label: 'Solar Quotation', icon: FileText, onClick: () => handleNavClick('quotation') },
+                { id: 'quotation-history', label: 'Quotation History', icon: History, onClick: () => handleNavClick('quotation-history') }
             ]
         },
         {
@@ -102,6 +116,9 @@ const Dashboard = ({ activeTab, setActiveTab, onCreateNewInvoice, onBackToDashbo
         create: 'Create & Preview Invoice',
         history: 'Invoice History',
         completion: 'Completion Report',
+        'completion-history': 'Completion Report History',
+        quotation: 'Solar Quotation',
+        'quotation-history': 'Quotation History',
         expenses: 'Expense Manager',
         template: 'Default Invoice Template',
         recyclebin: 'Recycle Bin'
@@ -194,8 +211,54 @@ const Dashboard = ({ activeTab, setActiveTab, onCreateNewInvoice, onBackToDashbo
                 </div>
 
                 {activeTab === 'home' ? (
-                    <main className="landing-main">
-                        <div className="landing-content">
+                    <main className="landing-main" style={{ position: 'relative', overflow: 'hidden' }}>
+                        {/* Subtle floating solar background icons */}
+                        <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden', zIndex: 0 }}>
+                            <motion.div
+                                animate={{ y: [0, -12, 0], rotate: [0, 8, 0] }}
+                                transition={{ repeat: Infinity, duration: 6, ease: 'easeInOut' }}
+                                style={{ position: 'absolute', top: '12%', left: '10%', color: '#16a34a', opacity: 0.12 }}
+                            >
+                                <Sun size={54} />
+                            </motion.div>
+                            <motion.div
+                                animate={{ y: [0, 14, 0], rotate: [0, -6, 0] }}
+                                transition={{ repeat: Infinity, duration: 7, ease: 'easeInOut' }}
+                                style={{ position: 'absolute', top: '18%', right: '12%', color: '#eab308', opacity: 0.14 }}
+                            >
+                                <Zap size={46} />
+                            </motion.div>
+                            <motion.div
+                                animate={{ y: [0, -10, 0], rotate: [0, 6, 0] }}
+                                transition={{ repeat: Infinity, duration: 6.5, ease: 'easeInOut' }}
+                                style={{ position: 'absolute', bottom: '18%', left: '14%', color: '#16a34a', opacity: 0.11 }}
+                            >
+                                <Leaf size={48} />
+                            </motion.div>
+                            <motion.div
+                                animate={{ y: [0, 12, 0], rotate: [0, -8, 0] }}
+                                transition={{ repeat: Infinity, duration: 7.5, ease: 'easeInOut' }}
+                                style={{ position: 'absolute', bottom: '15%', right: '14%', color: '#0284c7', opacity: 0.08 }}
+                            >
+                                <BatteryCharging size={50} />
+                            </motion.div>
+                            <motion.div
+                                animate={{ scale: [0.95, 1.08, 0.95], opacity: [0.08, 0.14, 0.08] }}
+                                transition={{ repeat: Infinity, duration: 5, ease: 'easeInOut' }}
+                                style={{ position: 'absolute', top: '48%', left: '6%', color: '#eab308' }}
+                            >
+                                <Sparkles size={36} />
+                            </motion.div>
+                            <motion.div
+                                animate={{ scale: [0.95, 1.08, 0.95], opacity: [0.08, 0.14, 0.08] }}
+                                transition={{ repeat: Infinity, duration: 5.5, ease: 'easeInOut' }}
+                                style={{ position: 'absolute', top: '46%', right: '7%', color: '#16a34a' }}
+                            >
+                                <Sun size={40} />
+                            </motion.div>
+                        </div>
+                        <div className="landing-content" style={{ position: 'relative', zIndex: 1 }}>
+                            <AnimatedSolarLogo />
                             <motion.h1
                                 initial={{ opacity: 0, y: -20 }}
                                 animate={{ opacity: 1, y: 0 }}
@@ -226,36 +289,6 @@ const Dashboard = ({ activeTab, setActiveTab, onCreateNewInvoice, onBackToDashbo
                                     <p style={{ fontSize: '18px', fontWeight: 700, color: 'var(--ink)', margin: 0 }}>B Ramesh</p>
                                 </div>
                             </motion.div>
-
-                            <div className="landing-grid">
-                                <motion.button
-                                    initial={{ opacity: 0, scale: 0.9 }}
-                                    animate={{ opacity: 1, scale: 1 }}
-                                    transition={{ delay: 0.2 }}
-                                    onClick={handleCreateClick}
-                                    className="landing-card create-card"
-                                >
-                                    <div className="card-icon-wrapper">
-                                        <PlusCircle size={48} />
-                                    </div>
-                                    <h2>Create New Invoice</h2>
-                                    <p>Generate a new GST invoice with custom details and items.</p>
-                                </motion.button>
-
-                                <motion.button
-                                    initial={{ opacity: 0, scale: 0.9 }}
-                                    animate={{ opacity: 1, scale: 1 }}
-                                    transition={{ delay: 0.3 }}
-                                    onClick={() => setActiveTab('history')}
-                                    className="landing-card history-card"
-                                >
-                                    <div className="card-icon-wrapper">
-                                        <History size={48} />
-                                    </div>
-                                    <h2>View History</h2>
-                                    <p>Access, view, and redownload your previously saved invoices.</p>
-                                </motion.button>
-                            </div>
                         </div>
                     </main>
                 ) : (

@@ -430,3 +430,101 @@ export const deleteExpense = async (id) => {
     return false;
   }
 };
+
+export const getCompletionReports = async () => {
+  try {
+    const querySnapshot = await getDocs(collection(db, 'completion_reports'));
+    const reports = [];
+    querySnapshot.forEach((docSnap) => {
+      reports.push({ id: docSnap.id, ...docSnap.data() });
+    });
+    reports.sort((a, b) => {
+      const dateA = new Date(a.updatedAt || a.createdAt || 0).getTime();
+      const dateB = new Date(b.updatedAt || b.createdAt || 0).getTime();
+      return dateB - dateA;
+    });
+    return reports;
+  } catch (error) {
+    console.error('Error getting completion reports:', error);
+    return [];
+  }
+};
+
+export const saveCompletionReport = async (reportData) => {
+  try {
+    const id = reportData.id || `CR-${Date.now()}`;
+    const payload = {
+      ...reportData,
+      id,
+      updatedAt: new Date().toISOString()
+    };
+    if (!payload.createdAt) {
+      payload.createdAt = new Date().toISOString();
+    }
+    const docRef = doc(db, 'completion_reports', id);
+    await setDoc(docRef, payload, { merge: true });
+    return { success: true, id, data: payload };
+  } catch (error) {
+    console.error('Error saving completion report:', error);
+    return { success: false, error };
+  }
+};
+
+export const deleteCompletionReport = async (id) => {
+  try {
+    await deleteDoc(doc(db, 'completion_reports', id));
+    return true;
+  } catch (error) {
+    console.error('Error deleting completion report:', error);
+    return false;
+  }
+};
+
+export const getQuotations = async () => {
+  try {
+    const querySnapshot = await getDocs(collection(db, 'quotations'));
+    const quotations = [];
+    querySnapshot.forEach((docSnap) => {
+      quotations.push({ id: docSnap.id, ...docSnap.data() });
+    });
+    quotations.sort((a, b) => {
+      const dateA = new Date(a.updatedAt || a.createdAt || 0).getTime();
+      const dateB = new Date(b.updatedAt || b.createdAt || 0).getTime();
+      return dateB - dateA;
+    });
+    return quotations;
+  } catch (error) {
+    console.error('Error getting quotations:', error);
+    return [];
+  }
+};
+
+export const saveQuotation = async (quotationData) => {
+  try {
+    const id = quotationData.id || `QT-${Date.now()}`;
+    const payload = {
+      ...quotationData,
+      id,
+      updatedAt: new Date().toISOString()
+    };
+    if (!payload.createdAt) {
+      payload.createdAt = new Date().toISOString();
+    }
+    const docRef = doc(db, 'quotations', id);
+    await setDoc(docRef, payload, { merge: true });
+    return { success: true, id, data: payload };
+  } catch (error) {
+    console.error('Error saving quotation:', error);
+    return { success: false, error };
+  }
+};
+
+export const deleteQuotation = async (id) => {
+  try {
+    await deleteDoc(doc(db, 'quotations', id));
+    return true;
+  } catch (error) {
+    console.error('Error deleting quotation:', error);
+    return false;
+  }
+};

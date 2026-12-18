@@ -2,7 +2,15 @@ import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Loader2 } from 'lucide-react';
 
-const DownloadProgressModal = ({ isOpen, status = 'downloading', fileName = '' }) => {
+const DownloadProgressModal = ({
+    isOpen,
+    status = 'downloading',
+    fileName = '',
+    loadingTitle = 'Downloading...',
+    loadingSubtitle,
+    successTitle = 'Downloaded!',
+    successSubtitle
+}) => {
     return (
         <AnimatePresence>
             {isOpen && (
@@ -46,10 +54,10 @@ const DownloadProgressModal = ({ isOpen, status = 'downloading', fileName = '' }
                                     <Loader2 size={30} className="animate-spin" style={{ animation: 'spin 1s linear infinite' }} />
                                 </div>
                                 <h3 style={{ margin: '0 0 0.4rem 0', fontSize: '18px', fontWeight: 700, color: 'var(--primary-deep, #14532d)' }}>
-                                    Downloading...
+                                    {loadingTitle}
                                 </h3>
                                 <p style={{ margin: 0, color: 'var(--muted, #64748b)', fontSize: '14px', lineHeight: 1.5 }}>
-                                    {fileName ? `Generating ${fileName}` : 'Generating your invoice PDF...'}
+                                    {loadingSubtitle || (fileName ? `Generating ${fileName}` : 'Generating your invoice PDF...')}
                                 </p>
                             </>
                         ) : (
@@ -83,10 +91,10 @@ const DownloadProgressModal = ({ isOpen, status = 'downloading', fileName = '' }
                                     </svg>
                                 </motion.div>
                                 <h3 style={{ margin: '0 0 0.4rem 0', fontSize: '18px', fontWeight: 700, color: '#15803d' }}>
-                                    Downloaded!
+                                    {successTitle}
                                 </h3>
                                 <p style={{ margin: 0, color: 'var(--muted, #64748b)', fontSize: '14px', lineHeight: 1.5 }}>
-                                    {fileName ? `${fileName} saved.` : 'Your invoice PDF has been saved.'}
+                                    {successSubtitle || (fileName ? `${fileName} saved.` : 'Your invoice PDF has been saved.')}
                                 </p>
                             </>
                         )}

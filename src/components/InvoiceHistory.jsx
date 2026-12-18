@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { getInvoices, formatCurrency, moveToRecycleBin, updateInvoiceStatus } from '../utils/helpers';
 import { format } from 'date-fns';
-import { Eye, Printer, Trash2, Edit, X, Loader2, FileDown } from 'lucide-react';
+import { Eye, Printer, Trash2, Edit, X, Loader2, FileDown, FileText } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import InvoicePreview from './InvoicePreview';
 import AlertModal from './AlertModal';
@@ -354,10 +354,44 @@ const InvoiceHistory = ({ onViewInvoice, onBack }) => {
             </div>
 
             {isLoading ? (
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '4rem 2rem', color: 'var(--text-muted)' }}>
-                    {/* Using the global spinner CSS class created earlier */}
-                    <div className="app-spinner" style={{ marginBottom: '1rem' }}></div>
-                    <p style={{ fontSize: '1.1rem' }}>Fetching secure invoice history...</p>
+                <div className="card" style={{ padding: '4.5rem 1.5rem', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem' }}>
+                    <div style={{ position: 'relative', width: '64px', height: '64px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <motion.div
+                            animate={{ rotate: 360 }}
+                            transition={{ repeat: Infinity, duration: 1.4, ease: 'linear' }}
+                            style={{
+                                position: 'absolute',
+                                inset: 0,
+                                borderRadius: '50%',
+                                border: '3px solid var(--primary-soft, #dcfce7)',
+                                borderTopColor: 'var(--primary, #16a34a)'
+                            }}
+                        />
+                        <motion.div
+                            animate={{ scale: [0.9, 1.08, 0.9] }}
+                            transition={{ repeat: Infinity, duration: 1.6, ease: 'easeInOut' }}
+                            style={{
+                                width: '40px',
+                                height: '40px',
+                                borderRadius: '50%',
+                                backgroundColor: 'var(--primary-soft, #dcfce7)',
+                                color: 'var(--primary, #16a34a)',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center'
+                            }}
+                        >
+                            <FileText size={20} />
+                        </motion.div>
+                    </div>
+                    <div>
+                        <div style={{ fontWeight: 600, fontSize: '0.95rem', color: 'var(--primary-deep, #14532d)' }}>
+                            Loading invoice history...
+                        </div>
+                        <div style={{ fontSize: '0.8rem', color: 'var(--muted, #64748b)', marginTop: '0.25rem' }}>
+                            Fetching saved invoices from database
+                        </div>
+                    </div>
                 </div>
             ) : invoices.length === 0 ? (
                 <div className="empty-state">
