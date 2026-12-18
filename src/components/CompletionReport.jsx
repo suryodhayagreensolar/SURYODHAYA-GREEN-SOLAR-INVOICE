@@ -3,7 +3,6 @@ import { useReactToPrint } from 'react-to-print';
 import html2pdf from 'html2pdf.js';
 import { FileDown, Printer, Plus, Trash2, FileCheck, Loader2 } from 'lucide-react';
 import AlertModal from './AlertModal';
-import signatureImg from '../assets/signature.png';
 
 const defaultReport = {
     division: '',
@@ -346,13 +345,7 @@ const CompletionReport = () => {
                                     <div style={{ textAlign: 'center', minWidth: '240px', lineHeight: '1.35' }}>
                                         <div>With Regards,</div>
                                         <div>For Suryodhaya Green solar</div>
-                                        <div style={{ margin: '4px 0' }}>
-                                            <img
-                                                src={signatureImg}
-                                                alt="Seal and Authorized Signature"
-                                                style={{ height: '60px', width: 'auto', margin: '0 auto', display: 'block' }}
-                                            />
-                                        </div>
+                                        <div style={{ height: '48px' }} />
                                         <div>Proprietor</div>
                                         <div>Authorized Signature</div>
                                     </div>
@@ -413,13 +406,7 @@ const CompletionReport = () => {
                                     <div style={{ textAlign: 'center', minWidth: '240px', lineHeight: '1.4' }}>
                                         <div>With Regards,</div>
                                         <div>For Suryodhaya Green Solar</div>
-                                        <div style={{ margin: '4px 0' }}>
-                                            <img
-                                                src={signatureImg}
-                                                alt="Seal and Authorized Signature"
-                                                style={{ height: '60px', width: 'auto', margin: '0 auto', display: 'block' }}
-                                            />
-                                        </div>
+                                        <div style={{ height: '48px' }} />
                                         <div>Proprietor</div>
                                         <div>Authorized Signature</div>
                                     </div>
