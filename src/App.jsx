@@ -9,6 +9,7 @@ import RecycleBin from './components/RecycleBin';
 import ExpenseManager from './components/ExpenseManager';
 import CompletionReport from './components/CompletionReport';
 import AlertModal from './components/AlertModal';
+import DownloadProgressModal from './components/DownloadProgressModal';
 import { motion, AnimatePresence } from 'framer-motion';
 import html2pdf from 'html2pdf.js';
 import { generateNextInvoiceNumber, saveInvoice, getTemplateData, saveTemplateData } from './utils/helpers';
@@ -101,6 +102,7 @@ function App() {
   const [isSaving, setIsSaving] = useState(false);
   const [isPrinting, setIsPrinting] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
+  const [downloadModal, setDownloadModal] = useState({ isOpen: false, status: 'downloading', fileName: '' });
   const [isDirty, setIsDirty] = useState(false);
   const [isInitialLoading, setIsInitialLoading] = useState(true);
 
@@ -234,19 +236,22 @@ function App() {
   };
 
   const handleDirectDownload = async () => {
+    const fileName = `Invoice_${data.invoiceNo}.pdf`;
     setIsDownloading(true);
+    setDownloadModal({ isOpen: true, status: 'downloading', fileName });
+
+    // Let the modal paint before html2canvas starts heavy main-thread work
+    await new Promise(resolve => setTimeout(resolve, 60));
+
     await saveInvoice(data);
     setIsDirty(false);
 
-    // Add artificial delay to see the animation
-    await new Promise(resolve => setTimeout(resolve, 1000));
-
     const opt = {
       margin: 0,
-      filename: `Invoice_${data.invoiceNo}.pdf`,
-      image: { type: 'jpeg', quality: 1.0 },
+      filename: fileName,
+      image: { type: 'jpeg', quality: 0.9 },
       html2canvas: {
-        scale: 3,
+        scale: 2,
         useCORS: true,
         letterRendering: true,
         logging: false,
@@ -260,9 +265,17 @@ function App() {
       pagebreak: { mode: 'avoid-all' }
     };
 
-    html2pdf().from(componentRef.current).set(opt).save().then(() => {
+    try {
+      await html2pdf().from(componentRef.current).set(opt).save();
       setIsDownloading(false);
-    });
+      setDownloadModal({ isOpen: true, status: 'success', fileName });
+      setTimeout(() => {
+        setDownloadModal(prev => ({ ...prev, isOpen: false }));
+      }, 1400);
+    } catch {
+      setIsDownloading(false);
+      setDownloadModal(prev => ({ ...prev, isOpen: false }));
+    }
   };
 
   const handleSaveOnly = async () => {
@@ -632,6 +645,11 @@ function App() {
           </div>
         )}
 
+        <DownloadProgressModal
+          isOpen={downloadModal.isOpen}
+          status={downloadModal.status}
+          fileName={downloadModal.fileName}
+        />
         <AlertModal
           isOpen={alert.isOpen}
           title={alert.title}

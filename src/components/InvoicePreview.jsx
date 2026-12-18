@@ -218,12 +218,14 @@ const InvoicePreview = forwardRef(({ data }, ref) => {
                                 IFSC CODE:{data.bankDetails.ifscCode}, {data.bankDetails.branch}
                             </div>
                         </td>
-                        <td style={{ width: '50%', verticalAlign: 'top', padding: '8px', textAlign: 'right' }}>
-                            <div style={{ borderBottom: '1px solid #000', margin: ' -8px -4px 0 -4px', padding: '2px', textAlign: 'center' }}>GSTIN: {data.gstin}</div>
-                            <div style={{ marginTop: '8px', fontWeight: 'bold', textAlign: 'center' }}>For SURYODHAYA GREEN SOLAR</div>
-                            <div style={{ height: '48px' }} />
-                            <div style={{ textAlign: 'center', paddingBottom: '5px' }}>
-                                <div style={{ fontWeight: 'bold' }}>Authorized Signature</div>
+                        <td style={{ width: '50%', verticalAlign: 'top', textAlign: 'right' }}>
+                            <div style={{ borderBottom: '1px solid #000', margin: '0 -4px', padding: '2px', textAlign: 'center' }}>GSTIN: {data.gstin}</div>
+                            <div style={{ padding: '8px' }}>
+                                <div style={{ fontWeight: 'bold', textAlign: 'center' }}>For SURYODHAYA GREEN SOLAR</div>
+                                <div style={{ height: '48px' }} />
+                                <div style={{ textAlign: 'center', paddingBottom: '5px' }}>
+                                    <div style={{ fontWeight: 'bold' }}>Authorized Signature</div>
+                                </div>
                             </div>
                         </td>
                     </tr>

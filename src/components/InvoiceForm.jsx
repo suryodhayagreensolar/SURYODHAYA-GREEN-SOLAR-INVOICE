@@ -75,7 +75,7 @@ const InvoiceForm = ({ data, setData, onViewInvoice }) => {
     };
 
     const handlePrefixedNameChange = (section, val) => {
-        const cleanName = String(val).replace(/^Mr\/Mrs\s*/i, '');
+        const cleanName = String(val).replace(/^Mr\/Mrs\s*/i, '').toUpperCase();
         setData(prev => ({
             ...prev,
             [section]: { ...prev[section], name: `Mr/Mrs ${cleanName}` }

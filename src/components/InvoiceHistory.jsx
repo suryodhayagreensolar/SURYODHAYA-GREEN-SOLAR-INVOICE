@@ -5,6 +5,7 @@ import { Eye, Printer, Trash2, Edit, X, Loader2, FileDown } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import InvoicePreview from './InvoicePreview';
 import AlertModal from './AlertModal';
+import DownloadProgressModal from './DownloadProgressModal';
 import ExportModal from './ExportModal';
 import CustomSelect from './CustomSelect';
 import NoResultsSolar from './NoResultsSolar';
@@ -18,6 +19,7 @@ const InvoiceHistory = ({ onViewInvoice, onBack }) => {
     const [invoices, setInvoices] = useState([]);
     const [searchTerm, setSearchTerm] = useState("");
     const [selectedInvoice, setSelectedInvoice] = useState(null);
+    const [downloadModal, setDownloadModal] = useState({ isOpen: false, status: 'downloading', fileName: '' });
     const [previewInvoiceModal, setPreviewInvoiceModal] = useState(null);
     const [deleteAlert, setDeleteAlert] = useState({ isOpen: false, invoice: null });
     const [isLoading, setIsLoading] = useState(true);
@@ -77,19 +79,17 @@ const InvoiceHistory = ({ onViewInvoice, onBack }) => {
     };
 
     const downloadInvoice = (invoice) => {
-        const element = document.createElement('div');
-        // We need to render the InvoicePreview into this element
-        // But html2pdf takes a DOM element.
-        // We'll use the printRef approach but with html2pdf settings.
+        const fileName = `Invoice_${invoice.invoiceNo}.pdf`;
         setSelectedInvoice(invoice);
+        setDownloadModal({ isOpen: true, status: 'downloading', fileName });
 
         setTimeout(() => {
             const opt = {
                 margin: 0,
-                filename: `Invoice_${invoice.invoiceNo}.pdf`,
-                image: { type: 'jpeg', quality: 1.0 },
+                filename: fileName,
+                image: { type: 'jpeg', quality: 0.9 },
                 html2canvas: {
-                    scale: 3,
+                    scale: 2,
                     useCORS: true,
                     letterRendering: true,
                     logging: false,
@@ -105,6 +105,13 @@ const InvoiceHistory = ({ onViewInvoice, onBack }) => {
 
             html2pdf().from(printRef.current).set(opt).save().then(() => {
                 setSelectedInvoice(null);
+                setDownloadModal({ isOpen: true, status: 'success', fileName });
+                setTimeout(() => {
+                    setDownloadModal(prev => ({ ...prev, isOpen: false }));
+                }, 1400);
+            }).catch(() => {
+                setSelectedInvoice(null);
+                setDownloadModal(prev => ({ ...prev, isOpen: false }));
             });
         }, 100);
     };
@@ -572,6 +579,11 @@ const InvoiceHistory = ({ onViewInvoice, onBack }) => {
                 )}
             </div>
 
+            <DownloadProgressModal
+                isOpen={downloadModal.isOpen}
+                status={downloadModal.status}
+                fileName={downloadModal.fileName}
+            />
             <AlertModal
                 isOpen={deleteAlert.isOpen}
                 title="Delete Invoice"
@@ -586,18 +598,138 @@ const InvoiceHistory = ({ onViewInvoice, onBack }) => {
             />
 
             {previewInvoiceModal && (
-                <div className="modal-overlay" style={{ zIndex: 9999, overflowY: 'auto', alignItems: 'flex-start', padding: '2rem 1rem' }}>
-                    <div style={{ position: 'relative', width: '100%', maxWidth: '850px', margin: '0 auto' }}>
-                        <button
-                            onClick={() => setPreviewInvoiceModal(null)}
-                            className="btn-icon"
-                            style={{ position: 'absolute', right: '-0.5rem', top: '-0.5rem', zIndex: 10, background: 'var(--bg-card)', boxShadow: '0 4px 6px rgba(0,0,0,0.1)', border: '1px solid var(--border-color)', borderRadius: '50%', padding: '0.4rem' }}
-                            title="Close Preview"
+                <div
+                    className="modal-overlay"
+                    onClick={() => setPreviewInvoiceModal(null)}
+                    style={{ zIndex: 9999, padding: '1.25rem', backdropFilter: 'blur(4px)' }}
+                >
+                    <div
+                        onClick={(e) => e.stopPropagation()}
+                        style={{
+                            width: 'auto',
+                            maxWidth: '96vw',
+                            height: 'auto',
+                            maxHeight: '94vh',
+                            minWidth: '340px',
+                            minHeight: '420px',
+                            resize: 'both',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            backgroundColor: 'var(--bg-card, #ffffff)',
+                            borderRadius: '16px',
+                            overflow: 'hidden',
+                            boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.35)',
+                            border: '1px solid var(--border-color, #e2e8f0)',
+                            animation: 'modalPopup 0.2s ease-out'
+                        }}
+                    >
+                        {/* Modal Header */}
+                        <div
+                            style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                gap: '1rem',
+                                padding: '0.9rem 1.25rem',
+                                borderBottom: '1px solid var(--border-color, #e2e8f0)',
+                                backgroundColor: 'var(--bg-card, #ffffff)',
+                                flexWrap: 'wrap'
+                            }}
                         >
-                            <X size={16} />
-                        </button>
-                        <div className="preview-scale-wrapper" style={{ transform: 'none', margin: '0 auto', boxShadow: '0 10px 25px rgba(0,0,0,0.2)' }}>
-                            <InvoicePreview data={previewInvoiceModal} />
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0 }}>
+                                <span style={{ fontWeight: 700, fontSize: '1.05rem', color: 'var(--primary-deep, #14532d)' }}>
+                                    Invoice #{previewInvoiceModal.invoiceNo}
+                                </span>
+                                {previewInvoiceModal.buyer?.name && (
+                                    <span style={{
+                                        fontSize: '0.85rem',
+                                        color: 'var(--muted, #64748b)',
+                                        overflow: 'hidden',
+                                        textOverflow: 'ellipsis',
+                                        whiteSpace: 'nowrap',
+                                        maxWidth: '260px'
+                                    }}>
+                                        • {previewInvoiceModal.buyer.name}
+                                    </span>
+                                )}
+                                <span className={`badge ${previewInvoiceModal.status === 'Paid' ? 'badge-success' : 'badge-warning'}`}>
+                                    {previewInvoiceModal.status || 'Unpaid'}
+                                </span>
+                            </div>
+
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                <button
+                                    type="button"
+                                    className="btn btn-secondary"
+                                    onClick={() => printInvoice(previewInvoiceModal)}
+                                    style={{ padding: '0.45rem 0.85rem', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}
+                                >
+                                    <Printer size={15} />
+                                    Print
+                                </button>
+                                <button
+                                    type="button"
+                                    className="btn btn-primary"
+                                    onClick={() => downloadInvoice(previewInvoiceModal)}
+                                    style={{ padding: '0.45rem 0.85rem', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}
+                                >
+                                    <FileDown size={15} />
+                                    Download PDF
+                                </button>
+                                <button
+                                    type="button"
+                                    className="btn btn-secondary"
+                                    onClick={() => {
+                                        const inv = previewInvoiceModal;
+                                        setPreviewInvoiceModal(null);
+                                        onViewInvoice(inv);
+                                    }}
+                                    style={{ padding: '0.45rem 0.85rem', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}
+                                >
+                                    <Edit size={15} />
+                                    Edit
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setPreviewInvoiceModal(null)}
+                                    className="btn-icon"
+                                    style={{
+                                        padding: '0.45rem',
+                                        borderRadius: '8px',
+                                        border: '1px solid var(--border-color, #e2e8f0)',
+                                        background: 'transparent',
+                                        marginLeft: '0.25rem'
+                                    }}
+                                    title="Close Preview"
+                                >
+                                    <X size={18} />
+                                </button>
+                            </div>
+                        </div>
+
+                        {/* Scrollable Preview Body */}
+                        <div
+                            style={{
+                                overflowY: 'auto',
+                                padding: '1.5rem',
+                                backgroundColor: '#f1f5f9',
+                                flex: 1
+                            }}
+                        >
+                            <div
+                                className="preview-scale-wrapper"
+                                style={{
+                                    transform: 'none',
+                                    margin: '0 auto',
+                                    width: '100%',
+                                    maxWidth: '1050px',
+                                    backgroundColor: '#ffffff',
+                                    boxShadow: '0 10px 25px rgba(0,0,0,0.12)',
+                                    borderRadius: '4px'
+                                }}
+                            >
+                                <InvoicePreview data={previewInvoiceModal} />
+                            </div>
                         </div>
                     </div>
                 </div>
